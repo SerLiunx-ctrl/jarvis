@@ -1,0 +1,84 @@
+server:
+  port: 38080
+
+spring:
+  application:
+    name: Jarvis Knowledge Base
+  banner:
+    location: common/banner.txt
+    charset: UTF-8
+  datasource:
+    url: "${JARVIS_KB_DB_URL:jdbc:postgresql://127.0.0.1:5432/jarvis}"
+    username: "${JARVIS_KB_DB_USER:postgres}"
+    password: "${JARVIS_KB_DB_PASSWORD}"
+  flyway:
+    locations: classpath:db/migration
+  task:
+    scheduling:
+      pool:
+        size: 2
+  data:
+    redis:
+      url: "${JARVIS_KB_REDIS_URL:redis://127.0.0.1:6379}"
+      database: 0
+  servlet:
+    multipart:
+      max-file-size: "${JARVIS_KB_MAX_FILE_SIZE:10MB}"
+      max-request-size: "${JARVIS_KB_MAX_UPLOAD_SIZE:11MB}"
+
+logging:
+  level:
+    com.serliunx.langchain.knowledge.mapper: info
+
+mybatis-plus:
+  global-config:
+    banner: false
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    document-title: ${jarvis.openapi.title}
+    enabled: true
+    urls-primary-name: 知识库开放接口
+
+jarvis:
+  s3:
+    enabled: "${JARVIS_S3_ENABLED:true}"
+    endpoint: "${JARVIS_S3_ENDPOINT:https://rustfs-api.serliunx.com}"
+    region: "${JARVIS_S3_REGION:us-east-1}"
+    access-key: "${JARVIS_S3_ACCESS_KEY:}"
+    secret-key: "${JARVIS_S3_SECRET_KEY:}"
+    path-style-access: "${JARVIS_S3_PATH_STYLE_ACCESS:}"
+  knowledge:
+    document-storage-path: "${JARVIS_KB_DOCUMENT_STORAGE_PATH:./data/knowledge-documents}"
+    document-storage-bucket: "${JARVIS_KB_DOCUMENT_STORAGE_BUCKET:jarvis-kb-local}"
+    search-cache:
+      ttl: "${JARVIS_KB_SEARCH_CACHE_TTL:5m}"
+      key-prefix: "${JARVIS_KB_SEARCH_CACHE_KEY_PREFIX:jarvis:knowledge-base:search:v1:}"
+    index:
+      enabled: "${JARVIS_KB_INDEX_ENABLED:true}"
+      poll-interval: "${JARVIS_KB_INDEX_POLL_INTERVAL:3s}"
+      chunk-size-characters: "${JARVIS_KB_DEFAULT_CHUNK_SIZE_CHARACTERS:1200}"
+      chunk-overlap-characters: "${JARVIS_KB_DEFAULT_CHUNK_OVERLAP_CHARACTERS:180}"
+    embedding:
+      provider: "${JARVIS_KB_EMBEDDING_PROVIDER:ollama}"
+      base-url: "${JARVIS_KB_EMBEDDING_BASE_URL:http://127.0.0.1:11434}"
+      model: "${JARVIS_KB_EMBEDDING_MODEL:nomic-embed-text}"
+      dimensions: "${JARVIS_KB_EMBEDDING_DIMENSIONS:768}"
+      api-key: "${JARVIS_KB_EMBEDDING_API_KEY:}"
+      ollama-base-url: "${JARVIS_KB_OLLAMA_BASE_URL:http://127.0.0.1:11434}"
+      ollama-api-key: "${JARVIS_KB_OLLAMA_API_KEY:}"
+      openai-compatible-base-url: "${JARVIS_KB_OPENAI_COMPATIBLE_BASE_URL:}"
+      openai-compatible-api-key: "${JARVIS_KB_OPENAI_COMPATIBLE_API_KEY:}"
+      connect-timeout: "${JARVIS_KB_EMBEDDING_CONNECT_TIMEOUT:5s}"
+      read-timeout: "${JARVIS_KB_EMBEDDING_READ_TIMEOUT:30s}"
+  openapi:
+    title: Jarvis 知识库接口文档
+    description: >-
+      提供账号认证、知识库管理、文档管理和知识库检索接口。需要认证的请求请通过 Authorization 请求头携带登录返回的 Bearer 访问令牌。
+      接口统一返回 data、code 和 message。code 为独立业务码，成功固定为 200，失败按具体原因定义。
+  security:
+    session:
+      ttl: "${JARVIS_KB_SESSION_TTL:1h}"
+      key-prefix: "${JARVIS_KB_SESSION_KEY_PREFIX:jarvis:knowledge-base:session:}"
