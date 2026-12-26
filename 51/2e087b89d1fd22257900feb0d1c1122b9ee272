@@ -1,0 +1,1603 @@
+README.md
+  s_ab917b35a97050::t_0c6a4f31c63204 31-35,42,61,71-77,79,169,191,211
+  s_ab917b35a97050::t_10d066e4ced666 18
+  s_ab917b35a97050::t_adba177d322426 57,66
+  s_ab917b35a97050::t_1f0d070b101b2e 78
+  s_ab917b35a97050::t_e457197495482a 127-132,181-184
+  s_ab917b35a97050::t_3b09c271dec7cf 48-56,58-60,62,67-70,212
+  s_ab917b35a97050::t_92a216a5bf953d 1-2,4,6,8,36-41,47,80-81,83-112,114,116-126,133-136,138-141,143-168,170-180,185-188,190,192,204-210,213-221
+  s_ab917b35a97050::t_8f5282b2a062d9 19-22
+  s_ab917b35a97050::t_141d7f8a8c0519 43-46,63-65
+  s_ab917b35a97050::t_eab3e2e567ff36 3,5,7,9-17,23-27,82,113,115,142
+  s_ab917b35a97050::t_4e623b2436e4c1 28-30,137,189,193-203
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/KnowledgeFileEntity.java
+  s_ab917b35a97050::t_5f3452ea766257 32-42
+  s_ab917b35a97050::t_a5c309b3adeecc 23
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/source/SourceConnections.java
+  s_ab917b35a97050::t_8d7f83d9e7c1d0 1-25,27-35,38-40,46-60,63-121
+  s_ab917b35a97050::t_56dc7272ca7524 26,36-37,41-45
+  s_ab917b35a97050::t_8ae5071bf9f53f 61-62
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeRebuildWorker.java
+  s_ab917b35a97050::t_99775a79419b82 3,43,98-99,105,137-138,155,175,178
+  s_ab917b35a97050::t_07d6db2bd9529b 16,76,100-104,106-108
+  s_ab917b35a97050::t_6de43c2c68ea29 63-67,82-84,86,89,93,117,120-126,181,186-193,197-200,202,204-209
+  s_ab917b35a97050::t_19a23ceca3407a 49,156
+  s_ab917b35a97050::t_d3b7f5d00d824e 1-2,4-14,18-42,44-46,48,50-54,57,60-62,68-75,77-81,85,87-88,90-92,94-96,110-116,118-119,127-136,139-154,158-174,176-177,179-180,182-185,194-196,201,203,210-229
+  s_ab917b35a97050::t_3bea6b8cd98714 59
+  s_ab917b35a97050::t_9f6843799ae939 157
+  s_ab917b35a97050::t_2b4fd174d901ab 15,17,47,55-56,58,97,109
+frontend-kb/src/components/CollaborationPanel.tsx
+  s_ab917b35a97050::t_cfa50e1c1daff1 1-117,119-211,215-223
+  s_ab917b35a97050::t_f1b9aee08ca8cc 212
+  s_ab917b35a97050::t_61553fe5082dfb 213-214
+  s_ab917b35a97050::t_40470ab267380f 118
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeSourceService.java
+  s_ab917b35a97050::t_24315107c2515b 1-33
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/KnowledgeSearchController.java
+  s_ab917b35a97050::t_14382ff8dc4c77 27
+  s_ab917b35a97050::t_28053298fef67a 60,70,78-79,83,110-115,131-136
+  s_ab917b35a97050::t_d2dac3792aa1a0 117
+  s_ab917b35a97050::t_ae27d9ff83d641 3,64,106,127,151
+  s_ab917b35a97050::t_acf9315be3ca88 10,68-69,97-105,107-109,116,118-126,128-130,137-138
+  s_ab917b35a97050::t_8c5c34de55c9db 91
+frontend-kb/src/components/WorkspaceToolsPlus.css
+  s_ab917b35a97050::t_5f631d9138271b 3-7
+  s_ab917b35a97050::t_2c016b8b7f90f7 1-2
+  s_ab917b35a97050::t_b41e6ddc322f3a 8-52
+knowledge-base/SOURCES.md
+  s_ab917b35a97050::t_06b65aac44343b 69,75,77-79,81,87-89
+  s_ab917b35a97050::t_b8ea868f276627 1-68,70-74,76,80,82-86
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeDocumentIndexer.java
+  s_ab917b35a97050::t_9b2139ac5766cb 3,46,53,60,91,94-95,121-122,126-127,140,149
+  s_ab917b35a97050::t_07d6db2bd9529b 15-16,49,52,57,86,92-93,96
+  s_ab917b35a97050::t_344ce6855d6be3 123-124
+  s_ab917b35a97050::t_2b4fd174d901ab 14,106-107
+  s_ab917b35a97050::t_b14b187c42aade 128
+  s_ab917b35a97050::t_19a23ceca3407a 55,62
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/ApplicationCall.java
+  s_ab917b35a97050::t_d2cfd0b901532e 1-26
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/ApplicationMcpController.java
+  s_ab917b35a97050::t_ae27d9ff83d641 3,37
+  s_ab917b35a97050::t_b3e8e207832a52 1-2,4-6,10-36,38-64,82-84,86,88-117,119-181
+  s_ab917b35a97050::t_aa66fbb23e57ee 118
+  s_ab917b35a97050::t_5eb8df26726087 7-9,65-81,85,87
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/OfficePreviewController.java
+  s_ab917b35a97050::t_443e3963c1e623 1-2,4-32,34-51,53-55,61-66,68-72,76-77
+  s_ab917b35a97050::t_b7af074b467e74 56-57
+  s_ab917b35a97050::t_ae27d9ff83d641 3,33
+  s_ab917b35a97050::t_fa85fc6127b5d9 52,58-60,67,73-75
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/IndexWorkspaceController.java
+  s_ab917b35a97050::t_cad0c45dd2ed40 10,88-90,92
+  s_ab917b35a97050::t_d343ab193f5d13 1-2,4-8,11-35,37-38,41-42,53-56,58-68,70-77,79-81,84-87,91,94-98,100-107,109-116
+  s_ab917b35a97050::t_ae27d9ff83d641 3,40,57,69,78,99,108
+  s_ab917b35a97050::t_aa66fbb23e57ee 9,36,39,43-52
+  s_ab917b35a97050::t_0dea645626ee55 82-83,93
+pom.xml
+  s_ab917b35a97050::t_9518df4a96f42a 27,68-82,161-164
+  s_ab917b35a97050::t_ff1c6c271deedf 165-166
+frontend-kb/src/components/FileTools.tsx
+  s_ab917b35a97050::t_097ae30397779e 1
+  s_ab917b35a97050::t_39b1516fd77915 17-18,69
+  s_ab917b35a97050::t_72d2fc07368c7e 87-113
+  s_ab917b35a97050::t_5a860ffcfa70a7 23-63
+  s_ab917b35a97050::t_e62517bdfc738e 2-16,19-22,64-68,70-86,114-122
+framework/framework-model/src/main/java/com/serliunx/langchain/framework/model/ModelClient.java
+  s_ab917b35a97050::t_dda65541876905 1-165
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/index/ModelIntelligenceTest.java
+  s_ab917b35a97050::t_53fb0a72ac211a 1-55
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeDocumentService.java
+  s_ab917b35a97050::t_f1eaf2f1c40d39 81-90
+  s_ab917b35a97050::t_55828da0ff31f9 91
+frontend-kb/src/components/SearchPlayground.css
+  s_ab917b35a97050::t_92d36d0b2461b2 1-12
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/AccessPolicyService.java
+  s_ab917b35a97050::t_7fec06ec1e2644 1-30
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/config/ApplicationAuthenticationFilter.java
+  s_ab917b35a97050::t_cd186e09bc3b4a 8,10,40,43-44,53-54,62,80-96
+  s_ab917b35a97050::t_62d22dd3710ab5 65-68
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeDocumentMembershipServiceImpl.java
+  s_ab917b35a97050::t_194d88d501b451 133
+frontend-kb/src/components/InsightsPanel.tsx
+  s_ab917b35a97050::t_df2a664dad6560 25-30,42,51,60,78,115-116,131-132,187-188
+  s_ab917b35a97050::t_d59581bfea0264 1-24,31-41,43-50,52-59,61-77,79-114,117-130,133-186,189-194
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/ModelApiCode.java
+  s_ab917b35a97050::t_b54035afd9e7f2 1-38
+sdk/java/Jarvis.java
+  s_ab917b35a97050::t_5671dd17db5a10 135-177,179-182
+  s_ab917b35a97050::t_a11f42f4008ee1 127-131
+  s_ab917b35a97050::t_e76ae092c32da7 1-40,42-126,132-134,178,183-204,206-250
+  s_ab917b35a97050::t_15b9f4a91a5c16 41,205
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ApplicationGuard.java
+  s_ab917b35a97050::t_71d3f936e85a5b 1-110
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeInsights.java
+  s_ab917b35a97050::t_8f8cd1ca645cda 21,84-85
+  s_ab917b35a97050::t_e08b83711759c9 1-20,22-83,86-89
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/IndexDispatcher.java
+  s_ab917b35a97050::t_7c401aaf35aa6e 46-49
+  s_ab917b35a97050::t_8c41521bd1b4aa 1-45,50-73
+frontend-kb/src/components/ApiDocumentation.css
+  s_ab917b35a97050::t_fc3ae3b4b268ef 427-440
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/Processing.java
+  s_ab917b35a97050::t_041c1dabad061b 65-67
+  s_ab917b35a97050::t_5c94338641a68c 1-64,68-72
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ApplicationCallServiceImpl.java
+  s_ab917b35a97050::t_e52325052ea5e3 1-8,10-14,16-32,35,38-39,41-42,44,46,55-62,64,68-110
+  s_ab917b35a97050::t_a5c309b3adeecc 9,15,33,40,43,45,47-54
+  s_ab917b35a97050::t_b70c0b6575101f 34
+  s_f823aea5f80980::t_54c8cd841a02cf 36-37,63,65-67
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/KnowledgeDocumentChunkController.java
+  s_ab917b35a97050::t_ae27d9ff83d641 3,37
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/TableAnalysis.java
+  s_ab917b35a97050::t_aa612aa8d7e504 1-18,24-125
+  s_ab917b35a97050::t_6a6165965950ac 19-23
+frontend-kb/src/components/WorkspaceTools.css
+  s_ab917b35a97050::t_7e4580fce3bb45 61-64,97-104
+  s_ab917b35a97050::t_4e3863375d4582 1-60,65-96,105-106
+frontend-kb/src/components/BatchOperations.css
+  s_ab917b35a97050::t_e0f6e07b773fee 1-18
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeOfficePreview.java
+  s_ab917b35a97050::t_71111bfbeb9aae 21-22,27,110,125,130-151,166,175,179,193-213,236-240,242,245,248-260
+  s_ab917b35a97050::t_f7fc707878dc5f 56-60,70,89-93,100
+  s_ab917b35a97050::t_e725a554217ffc 20
+  s_ab917b35a97050::t_443e3963c1e623 1-19,23-26,28-55,61-69,71-88,94-99,101-109,111-124,126-129,152-165,167-174,176-178,180-192,214-235,241,243-244,246-247,261-266
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/StructuredTableEngine.java
+  s_ab917b35a97050::t_54d873f700581c 1-338
+docs/backup.md
+  s_ab917b35a97050::t_992078c99af974 1-65
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/ProcessingService.java
+  s_ab917b35a97050::t_e0182795cbfa07 1-41,45
+  s_ab917b35a97050::t_ac3d03cdbdb4d3 42-44
+frontend-kb/src/components/SearchEvaluation.tsx
+  s_ab917b35a97050::t_0c5829ef718483 1-3,5-12,14-106,108-119,121-188,193-200,202-208
+  s_ab917b35a97050::t_e4087b2898cc8f 189-192
+  s_ab917b35a97050::t_31d657c602e094 4,13,107,120,201
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/LibraryVersionController.java
+  s_ab917b35a97050::t_b1ec92bcc038ef 43
+  s_ab917b35a97050::t_242264d391dca3 1-11,13-25,27-42,44-59,61-76
+  s_ab917b35a97050::t_25d17fa134706c 60
+  s_ab917b35a97050::t_74a8fbe4852545 12,26
+frontend-kb/src/components/apiConsoleExamples.ts
+  s_ab917b35a97050::t_7de70e38379a6f 10
+  s_ab917b35a97050::t_b1ee90b8e7b856 46-52
+  s_ab917b35a97050::t_9fbd6b97e1a204 28-31
+  s_ab917b35a97050::t_f4b36d98aa4f94 70-74
+  s_ab917b35a97050::t_b28b0a15ab7940 1-9,11-27,32-45,53-69,75-85
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/LibrarySharingServiceImpl.java
+  s_ab917b35a97050::t_ed0a9b9dc8a003 1-257
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeBaseCreateRequest.java
+  s_ab917b35a97050::t_f80cf487f752fe 21,28-29,38-39,42,51
+frontend-kb/src/components/StructuredTable.tsx
+  s_ab917b35a97050::t_a5c529473a6dd3 1-268
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeSourceServiceImpl.java
+  s_ab917b35a97050::t_5177af79675f29 1-169
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/KnowledgeSearchMapper.java
+  s_ab917b35a97050::t_d57ae4f6285cf5 6,13,170,179-192,378-406
+  s_ab917b35a97050::t_f67c219dd57315 79,101
+  s_ab917b35a97050::t_14382ff8dc4c77 10-11,17
+  s_ab917b35a97050::t_c433e1a9e4079b 116,155,276,302,366-368
+  s_ab917b35a97050::t_006af8ac8a7476 7,220-222,242-244,257-260,299,433-439,442-456,459-460
+  s_ab917b35a97050::t_8f2aa627c951c8 4,35-78,80-100,102-115,117-139,219,256,280,353-365,369-377,407-408,431-432,440-441
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/SearchIntervention.java
+  s_ab917b35a97050::t_fbc4a7f25af1a5 1-85
+frontend-kb/src/components/ApplicationCalls.tsx
+  s_ab917b35a97050::t_c3693ec9091cbf 1-4,6-21,23-57,60-74
+  s_ab917b35a97050::t_0bc329e45b22fc 5
+  s_ab917b35a97050::t_5f038fee5399ea 22
+  s_ab917b35a97050::t_068f004c86507b 58-59
+knowledge-base/src/main/resources/db/migration/V17__knowledge_search_tools.sql
+  s_ab917b35a97050::t_c1b9caae1feeac 1-30
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/CollaborationLinkMapper.java
+  s_ab917b35a97050::t_256420ae57efd0 1-15
+frontend-kb/src/components/SearchMetricsPanel.tsx
+  s_ab917b35a97050::t_d6e95ae743597c 68
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ApplicationControlServiceImpl.java
+  s_ab917b35a97050::t_316b5ebc82391c 1-198
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeCooccurrenceGraph.java
+  s_ab917b35a97050::t_cafa586f1ed9de 1-30,33,35-45,48-103
+  s_ab917b35a97050::t_00bb80fb12aa6d 31-32,34,46-47
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgePdfReader.java
+  s_ab917b35a97050::t_755fcb6df08b28 3,62,78,92,120
+  s_ab917b35a97050::t_2a733f9c026b70 6,14,31,42
+  s_ab917b35a97050::t_9518df4a96f42a 8,56-57,75-76,81,85,89-90,107-108,110,121-122
+  s_ab917b35a97050::t_de9b04231a4096 32-36,55,79,88,111-115
+  s_ab917b35a97050::t_c6d5bd0eff04d4 37-41,50-51,53,80,86-87,101-103,109
+  s_ab917b35a97050::t_35e5f088fe20c8 77,91,116-119
+  s_ab917b35a97050::t_173ad52120fc3e 104-106
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/AccessPolicyServiceImpl.java
+  s_ab917b35a97050::t_c9e3b9baea7571 1-4,8-43,49-72
+  s_ab917b35a97050::t_773c68fa0fbdbf 5-7,44-48
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeDocumentResponse.java
+  s_ab917b35a97050::t_6c1dd1f0f0de79 38
+  s_ab917b35a97050::t_c22fc3ee473830 52-57
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/LibraryVersionServiceImpl.java
+  s_ab917b35a97050::t_83e573894fab3c 61-62,89-98,116-117,339-340,347,352,378,386-394,481
+  s_ab917b35a97050::t_52c9d5552b3c55 63-67,102,115,302-305,363,411-414,422-424,435,453,458,483-485
+  s_ab917b35a97050::t_7d3c36a00c9454 346,348-349,353-358,445-448,459-467,475
+  s_ab917b35a97050::t_7b75e378e79a3e 1-60,68-88,99-101,103-114,118-301,306-338,341-345,350-351,359-362,364-377,379-385,395-410,415-421,425-434,436-444,449-452,454-457,468-474,476-480,482,486-533
+framework/framework-quota/pom.xml
+  s_ab917b35a97050::t_80374d1f4b491e 1-13,18-22
+  s_ab917b35a97050::t_1bc3543775923b 14-17
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/AdditionalDocumentReader.java
+  s_ab917b35a97050::t_a2fd2aafd64bcc 31-37,217
+  s_ab917b35a97050::t_fafb370e8288b1 1-30,38-216,218-238
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/index/DocumentProcessingTest.java
+  s_ab917b35a97050::t_0340f035de44a1 1-150
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeIndexStage.java
+  s_ab917b35a97050::t_d9520f2cfcee3d 16-18
+framework/framework-permission/pom.xml
+  s_ab917b35a97050::t_1353403473c4a4 1-12
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/TablePlanner.java
+  s_ab917b35a97050::t_b9857cdb3958c6 1-16,18-52,55-167
+  s_ab917b35a97050::t_6c918916620405 17,53-54
+frontend-kb/src/components/Collaboration.css
+  s_ab917b35a97050::t_f1b9aee08ca8cc 2
+  s_ab917b35a97050::t_88aa9c4effbd6b 1,4-64
+  s_ab917b35a97050::t_61553fe5082dfb 3
+knowledge-base/src/main/resources/db/migration/V28__knowledge_workflows.sql
+  s_ab917b35a97050::t_894e04f5a17794 1-61
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/metrics/EmbeddingRate.java
+  s_ab917b35a97050::t_c797fc4d066019 1-48
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/LibraryCareService.java
+  s_ab917b35a97050::t_912dbae2100ace 1-50
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/CollaborationController.java
+  s_ab917b35a97050::t_b492474109e92d 1-183
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/controller/ModelDirectoryHttpTest.java
+  s_ab917b35a97050::t_d2034f7aac7057 11-15,223,226,228,239-263,316-327,392
+  s_ab917b35a97050::t_59d1b6825d4468 203-208
+  s_ab917b35a97050::t_ff711e79ed802d 1-10,16-202,211-222,224-225,227,229-238,264-267,297-303,308-315,328-391,393-408
+  s_ab917b35a97050::t_b553c8340cbb9a 209-210,268-280,282-296
+  s_ab917b35a97050::t_858ba3f55a29d4 281
+  s_ab917b35a97050::t_0e04192f1784f1 304-307
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/PublicChunkContext.java
+  s_ab917b35a97050::t_405854821db35a 1-20
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeOperations.java
+  s_ab917b35a97050::t_4cfdfccb0e4ba8 18-19
+  s_ab917b35a97050::t_1ca396dd7f5387 1-17,20-58
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/IndexWorkspaceService.java
+  s_ab917b35a97050::t_0dea645626ee55 24-25
+  s_ab917b35a97050::t_0a8c31524c4005 1-22,26-30
+  s_ab917b35a97050::t_2e4a6f70c21821 23
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/ApplicationControlController.java
+  s_ab917b35a97050::t_49c46273cf6c20 1-111
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/KnowledgeFileMapper.java
+  s_ab917b35a97050::t_b19f0f8ce33962 73
+frontend-kb/src/components/ProcessingTemplates.tsx
+  s_ab917b35a97050::t_b976fd43c1ffc6 1-31,34-77,79-81
+  s_ab917b35a97050::t_d8008c093109d8 32-33,78
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/LibrarySharingService.java
+  s_ab917b35a97050::t_21eab7d5ae8f98 1-38
+scripts/backup/knowledge.py
+  s_ab917b35a97050::t_5e7a3e8a99bb69 97,100,123-124,128-129,161-168,240-242,250,254-255,270-273,329-330,346-347,358,360-361,373
+  s_ab917b35a97050::t_1bcbf2ce83a303 146
+  s_ab917b35a97050::t_dc516f4021c5c3 1-96,98-99,101-122,125-127,130-145,147-160,169-239,243-249,251-253,256-269,274-328,331-345,348-357,359,362-372,374-392
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeDocumentInput.java
+  s_ab917b35a97050::t_353e9284c70bfe 1-67,69-113
+  s_ab917b35a97050::t_cad0c45dd2ed40 68
+knowledge-base/pom.xml
+  s_ab917b35a97050::t_9518df4a96f42a 45,48-49,52-53,56,93-102
+  s_ab917b35a97050::t_dad5f75e004815 46-47
+  s_ab917b35a97050::t_0a1bc3cf3f133a 50-51
+  s_ab917b35a97050::t_c14c756ece509d 54-55
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/ResourceQuotaCode.java
+  s_ab917b35a97050::t_53201833ddd690 1-64
+frontend-kb/src/components/ModelChoices.tsx
+  s_ab917b35a97050::t_46f44281526952 1-48
+knowledge-base/src/main/resources/db/migration/V22__access_policies.sql
+  s_ab917b35a97050::t_0b893cdd9c8b50 1-4
+  s_ab917b35a97050::t_58f044883984f5 5-162
+  s_ab917b35a97050::t_b16b3cffedf8b9 163-189
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/KnowledgeFileController.java
+  s_ab917b35a97050::t_ae27d9ff83d641 3,79,111,129,154,172,198,212,222,230,242,252
+  s_ab917b35a97050::t_41a793b46df0f4 90,125,132
+  s_ab917b35a97050::t_7e4580fce3bb45 210-211,213-220
+  s_ab917b35a97050::t_b6ac158dcf9cc5 68,75-76,96-100,102
+  s_ab917b35a97050::t_17f34ee8dd272a 10,93-95,101,221,223-229,231-241,243-251,253-257
+frontend-kb/src/api.ts
+  s_ab917b35a97050::t_3a059c8e17e03a 354-360
+  s_ab917b35a97050::t_f1e06ba702eea9 57
+  s_ab917b35a97050::t_3f94adf07310b8 46,144-147,323
+  s_ab917b35a97050::t_b68d675f0abb20 74
+  s_ab917b35a97050::t_a00ca1803ac5e7 151-155,198-200
+  s_ab917b35a97050::t_a0049f511bca84 42-43,47
+  s_ab917b35a97050::t_d3859425179dbb 451,483
+  s_ab917b35a97050::t_066b6516aaf7b7 327
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/ApplicationMcpService.java
+  s_ab917b35a97050::t_b3e8e207832a52 1-13,16-19
+  s_ab917b35a97050::t_aa66fbb23e57ee 14-15
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/KnowledgeSourceEntity.java
+  s_ab917b35a97050::t_0a0eea22461019 1-38
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeSearchLabService.java
+  s_ab917b35a97050::t_916a554f7de0b6 55-57
+  s_ab917b35a97050::t_bd656a53548471 6
+  s_ab917b35a97050::t_a351add32f7770 1-5,7-54,58-77
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/web/KnowledgeApiException.java
+  s_ab917b35a97050::t_59a0511c3c8671 5-6,27-30
+  s_ab917b35a97050::t_2e36a4ee3fd361 31
+sdk/typescript/example.ts
+  s_ab917b35a97050::t_ef99c66bc85b57 1-12
+frontend-kb/src/components/ApiConsole.tsx
+  s_ab917b35a97050::t_3ea8eb2dbc2d9d 99
+  s_ab917b35a97050::t_cc3c34e6dbff6a 130
+  s_ab917b35a97050::t_394006ae842843 136
+  s_ab917b35a97050::t_ab2dca6a71e7ad 146
+  s_ab917b35a97050::t_bfbc6977b1a926 131
+  s_ab917b35a97050::t_85c42b2c4f0db3 1-12,14-16,18-55,58-60,62-73,75-95,97-98,100-114,116-129,132-135,137-145,147-156
+  s_ab917b35a97050::t_72731856d1ed90 13
+  s_ab917b35a97050::t_0eb0a76ce5d442 56-57
+  s_ab917b35a97050::t_b3b1874a221894 61
+  s_ab917b35a97050::t_4a213c4c0e0f0c 74
+  s_ab917b35a97050::t_436f7b4f73dd89 115
+  s_ab917b35a97050::t_f02c7e601ac29e 17
+  s_ab917b35a97050::t_4c070eeabca435 96
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/KnowledgeFileVersionEntity.java
+  s_ab917b35a97050::t_86bbdf7bbb80b0 1-30
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeInsightCode.java
+  s_ab917b35a97050::t_119b703b53669b 1-27
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/OpenLibraryController.java
+  s_ab917b35a97050::t_370f46a73d9eb7 1-73
+frontend-kb/src/components/ProcessingPanel.css
+  s_ab917b35a97050::t_c297336ffe8042 1-29
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/KnowledgeSearchRuleMapper.java
+  s_ab917b35a97050::t_411971ae731b79 1-41
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/TeamDirectoryServiceImpl.java
+  s_ab917b35a97050::t_86ba44019bc884 1-223
+knowledge-base/src/main/resources/db/migration/V19__knowledge_workspace.sql
+  s_ab917b35a97050::t_1b79df47229c70 1-63
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/source/KnowledgeSourceHttpTest.java
+  s_ab917b35a97050::t_a841128a31f746 1-18,20-37,40-91,95-136,138-153,155-176,202-258
+  s_ab917b35a97050::t_f602a7202dfe8d 19,38-39,92-94,137,154,177-201
+knowledge-base/src/main/resources/db/migration/V20__knowledge_data_sources.sql
+  s_ab917b35a97050::t_06d8e72be2be97 1-34
+knowledge-base/src/main/resources/db/migration/V25__model_registry.sql
+  s_ab917b35a97050::t_ba4d5e755027d0 1-46
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/source/SourceFailure.java
+  s_ab917b35a97050::t_8d7f83d9e7c1d0 1-13
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/source/SourceReaderTest.java
+  s_ab917b35a97050::t_8ae5071bf9f53f 14,34-46
+  s_ab917b35a97050::t_98369944eeee94 15,82-89,103,107-118,130-133,135-144,146
+  s_ab917b35a97050::t_1b6f7f6c8824ad 62
+  s_ab917b35a97050::t_f602a7202dfe8d 134
+  s_ab917b35a97050::t_b2d2f13edb2079 1-13,16-33,47-61,63-81,90-102,104-106,119-129,145,147-153
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/ImageInsight.java
+  s_ab917b35a97050::t_9ef7252adb3e6f 1-75,77,79-169
+  s_ab917b35a97050::t_2c896d9c67285b 76,78
+frontend-kb/src/components/apiDocumentation.ts
+  s_ab917b35a97050::t_5ef2a100301053 196
+  s_ab917b35a97050::t_bf7d3b53b8a88f 132-133
+  s_ab917b35a97050::t_af22c261870dd2 94-95
+  s_ab917b35a97050::t_7c759a6746d66b 169
+  s_ab917b35a97050::t_d9444eeb8f3dd2 287
+  s_ab917b35a97050::t_a07278f5ca9e88 122
+  s_ab917b35a97050::t_0752bdf8eff34c 191
+  s_ab917b35a97050::t_f7fa7f8c807c68 419
+  s_ab917b35a97050::t_d10a86ae7f8dee 253
+  s_ab917b35a97050::t_ab176132c87380 340
+  s_ab917b35a97050::t_a5db48531d6492 205-240,390
+  s_ab917b35a97050::t_f5a3012f41bf30 129-131
+  s_ab917b35a97050::t_18a6fc8288cd21 83
+  s_ab917b35a97050::t_9ffe152c94a635 21,96,164-165,171,175-181,183,190,195,199-202,295,309,321,332,365,367-374,377-379,381-389,397,399-401,435
+  s_ab917b35a97050::t_0b1123cd94ffcf 14,155,162,260-261,266,271,277,286,333,339,345,351,360,366,380,398,402-412
+  s_ab917b35a97050::t_1396de3e96979a 111
+  s_ab917b35a97050::t_72419b771d8aee 35-39,172,182,203,425
+  s_ab917b35a97050::t_d6c80918544acc 170
+  s_ab917b35a97050::t_deeb5206f0a72e 293
+  s_ab917b35a97050::t_e3a66cc043048e 334
+  s_ab917b35a97050::t_74bbf1ef27b870 192-194,204,243-252,254,294,296-301,304-308,310-320,322-331
+frontend-kb/src/components/InsightPager.tsx
+  s_ab917b35a97050::t_394ba80b154dee 1-24
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/VisualLookupWorker.java
+  s_ab917b35a97050::t_91c73b58773d89 1-8,10-24,26-36,39-100
+  s_ab917b35a97050::t_4b371f0583419c 9,25,37-38
+frontend-kb/src/components/DocumentLibraryPanel.tsx
+  s_ab917b35a97050::t_77658d46238e55 14-16,53-54,56-57,115,134,143,147,228-229,272-275,334,338-342,350
+  s_ab917b35a97050::t_3c8348ddcc1828 246,255
+  s_ab917b35a97050::t_7e4580fce3bb45 9,70-80,83-92,109,245,247-248,250,252-254,256-257,268,270
+  s_ab917b35a97050::t_7a85898db09d0d 303
+  s_ab917b35a97050::t_f8586ccee9e07d 81-82,251,368,384,398
+  s_ab917b35a97050::t_5a60baa7cee7d5 2,55,215,217,244,249,265,269,286-288,291-294,297,317-320,322,415,446,456,459
+  s_ab917b35a97050::t_855b73fa8f6ed1 1,61-62,111,113,132,211,262,264,266-267,299
+frontend-kb/src/applicationApi.ts
+  s_ab917b35a97050::t_c3693ec9091cbf 1-64
+frontend-kb/src/components/ApiConsole.css
+  s_ab917b35a97050::t_f1b9aee08ca8cc 6,12-14
+  s_ab917b35a97050::t_6578f8a254bdbc 3-5
+  s_ab917b35a97050::t_a8fe16d9fa25c2 7-11
+  s_ab917b35a97050::t_5fc7e18207372e 15-17
+  s_2a17a45de14300::t_ef815707a8a7a1 1-2,18-25
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/AccountSessionServiceImpl.java
+  s_ab917b35a97050::t_cb430e2dee6df3 1-47
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/service/impl/ArchiveImportTest.java
+  s_ab917b35a97050::t_f85bdea32f45a0 1-51
+frontend-kb/src/components/DocumentPreview.css
+  s_ab917b35a97050::t_972059eba86e27 30-31,48-49,61-64
+  s_ab917b35a97050::t_2e8c0b7f174a6d 14-19,51
+  s_ab917b35a97050::t_d5c5176a9d969f 1-13,20-29,32-47,50,52-60,65-66
+scripts/verify_workspace.py
+  s_ab917b35a97050::t_088f5a11665523 1-139
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeSource.java
+  s_ab917b35a97050::t_24315107c2515b 1-60
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/VisualLookupService.java
+  s_ab917b35a97050::t_cf056ca1a86f00 1-3,5-16,20-22
+  s_ab917b35a97050::t_900a7131c9d92a 4,17-19
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/WorkspaceFlowService.java
+  s_ab917b35a97050::t_39c189780ee180 1-38
+frontend-kb/src/components/AccountPanels.tsx
+  s_ab917b35a97050::t_e86e76e5c4e50a 81-84,92
+  s_ab917b35a97050::t_a158dfabd8fb32 1-42,44-69,72,74-80,85-91,93-126,128-180
+  s_ab917b35a97050::t_21dce302f12804 70-71,73
+  s_ab917b35a97050::t_c47527fc2e898d 43,127
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/config/KnowledgeOpenApiConfiguration.java
+  s_ab917b35a97050::t_6f5568c0739dbb 4,11,25,73-88,115
+  s_ab917b35a97050::t_a71e614c19f31c 118-120
+  s_ab917b35a97050::t_cd186e09bc3b4a 5,43,50
+  s_ab917b35a97050::t_9bb3da8f1d93b2 104
+  s_ab917b35a97050::t_5eb8df26726087 114,116-117
+  s_ab917b35a97050::t_0ad70534738097 72
+frontend-kb/src/components/uploadActivity.ts
+  s_ab917b35a97050::t_c74a0fa7dcf734 3,11,14,16
+  s_ab917b35a97050::t_5fabae664b69a6 1-2,4-10,12-13,15,17-22
+docs/workspace.md
+  s_ab917b35a97050::t_74c2cb2fb6d703 1-13,15-53
+  s_ab917b35a97050::t_bf419f202e408c 14
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/LibraryTransferController.java
+  s_ab917b35a97050::t_228195dc1dce8b 1-8,10-26,28-34,36-47,49-56
+  s_ab917b35a97050::t_e253729751b774 35,48
+  s_ab917b35a97050::t_2d750c67d316b5 9,27
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/LibrarySharingController.java
+  s_ab917b35a97050::t_b68b0841c1f0a1 1-96
+frontend-kb/src/components/ModelsPanel.tsx
+  s_ab917b35a97050::t_059a7a98875345 26,60,65-66,69
+  s_ab917b35a97050::t_d90559134c0996 240
+  s_ab917b35a97050::t_2f816ef5e50e7e 1-25,27-59,61-64,67-68,70-239,241-277
+frontend-kb/src/components/AuthPage.css
+  s_ab917b35a97050::t_17b3826b8f229d 36-37,291-293
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/ApplicationCreateRequest.java
+  s_ab917b35a97050::t_6f5568c0739dbb 18
+  s_ab917b35a97050::t_385659ff1db9a9 19
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeOperationsService.java
+  s_ab917b35a97050::t_c7ba728f34bf1c 1-26
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/ApplicationContentMapper.java
+  s_ab917b35a97050::t_405854821db35a 1-5,7-25,27-34,38-44,46-52,55-58
+  s_ab917b35a97050::t_78e8bfbf2d7392 6,35-37,45,53-54
+  s_ab917b35a97050::t_0179ddeca928f6 26
+frontend-kb/src/components/searchApi.ts
+  s_ab917b35a97050::t_2ab741a18c6252 22,56
+  s_ab917b35a97050::t_890c76d2b423e7 1-21,23-55,57-140
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/WorkspaceFlowServiceImpl.java
+  s_ab917b35a97050::t_3751675e1a3a55 64-66,84-92,94,96-109
+  s_ab917b35a97050::t_12f513c6af6a44 1-51,53-63,67-73,78-83,93,95,110-201
+  s_ab917b35a97050::t_80ce21d6325783 74-77
+  s_ab917b35a97050::t_ed08ac0f5cc8d4 52
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeSearchService.java
+  s_ab917b35a97050::t_f4bcdeb75a7d87 4,7,30-38,53-54,64-79
+  s_ab917b35a97050::t_7d68e6717d98d3 21-25
+  s_ab917b35a97050::t_1f8b97a030aa81 55-63
+  s_ab917b35a97050::t_37c5bbdacae424 5,39-52
+  s_ab917b35a97050::t_baaace700b3d94 80
+frontend-kb/src/components/ProcessingPanel.tsx
+  s_ab917b35a97050::t_af31ec1b1ee642 1-59,61-235
+  s_ab917b35a97050::t_89719e219481c0 60
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/CollaborationUnitEntity.java
+  s_ab917b35a97050::t_256420ae57efd0 1-25
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/KnowledgeOpenApiController.java
+  s_ab917b35a97050::t_ac2f7781fb99a4 186
+  s_ab917b35a97050::t_e7d0b49ab0cd3c 339
+  s_ab917b35a97050::t_5ef2a100301053 338,357
+  s_ab917b35a97050::t_1a6db9239cd67b 361-364
+  s_ab917b35a97050::t_78e8bfbf2d7392 375-378
+  s_ab917b35a97050::t_677ec359084493 15-16,37,45,62-63,108-109,176,200,202-203,210-211,354,356,358,360,365-368,370-374,379-383
+  s_ab917b35a97050::t_db24b6801aecee 348-350
+  s_ab917b35a97050::t_ae27d9ff83d641 3,84,105,123,140,159,182,222,245,266,289,311,335,355,369
+  s_ab917b35a97050::t_d24377a7009720 346,359
+  s_ab917b35a97050::t_0e51769d2b2ab6 187
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/AuthController.java
+  s_ab917b35a97050::t_1b9bd3b86f9c86 129-130
+  s_ab917b35a97050::t_3f4d1831b27036 83-84
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/LibraryCare.java
+  s_ab917b35a97050::t_d34b8d3b84ac13 1-20,22-66,69-70
+  s_ab917b35a97050::t_e50bd89345d01d 21
+  s_ab917b35a97050::t_4da7c2c55d0e85 67-68
+frontend-kb/src/components/LibraryTools.tsx
+  s_ab917b35a97050::t_be71a9bbba123a 21-24,26-27,44,115-116
+  s_ab917b35a97050::t_dbae12311850df 121
+  s_ab917b35a97050::t_500e0340deaa53 18,29,46
+  s_ab917b35a97050::t_e3ed95f2ef94e9 117
+  s_ab917b35a97050::t_b0af422531dc62 244,249,257
+  s_ab917b35a97050::t_5029ce24f6da44 14-17,28,35-36,45,51,77,114,118-120,123
+  s_ab917b35a97050::t_666cf94424d0c8 133
+  s_ab917b35a97050::t_e826be7241cd42 5
+  s_ab917b35a97050::t_31d657c602e094 96
+  s_ab917b35a97050::t_093bea1741954b 30,37-38,79,87-90,122,124-127
+  s_ab917b35a97050::t_4bb9b503ccdee2 245,251
+  s_ab917b35a97050::t_94787b8e4ebfba 180,205
+  s_ab917b35a97050::t_4468e529779bde 2-4,6-13,20,25,31-34,39-41,49,70-76,78,80-86,91-95,97-98,101-102,105-113,129-132,134-154,158-179,181-204,206-215,218-243,246-248,250,253,255-256,258-262,265-269,271-285
+  s_ab917b35a97050::t_ce634d654e585f 1,52-69,99
+  s_ab917b35a97050::t_bb3a7bc53e97a5 155-157
+  s_ab917b35a97050::t_cdd418bf5718a1 19,42-43,47-48,50,100,103-104,128,216-217,252,254,263-264,270
+knowledge-base/src/main/resources/db/migration/V23__account_resource_usage.sql
+  s_ab917b35a97050::t_b078dadf60397a 1-282
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeBaseService.java
+  s_ab917b35a97050::t_51686c89b86223 34-37
+frontend-kb/src/components/DataSourcesPanel.css
+  s_ab917b35a97050::t_f8b26f9b009aa3 1-19
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/IndexWorkspace.java
+  s_ab917b35a97050::t_2758ec590e7d28 46
+  s_ab917b35a97050::t_c74a0fa7dcf734 49-59
+  s_ab917b35a97050::t_5a1bd13e19ea9b 1-45,47-48,60
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/ApplicationWebhookController.java
+  s_ab917b35a97050::t_ae27d9ff83d641 3,32
+  s_ab917b35a97050::t_855e3da04e4497 1-2,4-31,33-68
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeDocumentServiceImpl.java
+  s_ab917b35a97050::t_a61267a0a418e4 126-137
+  s_ab917b35a97050::t_c08edb2362fdd9 205,256-259
+  s_ab917b35a97050::t_df4331dd0176ca 3,138-139,153-164,170-171
+  s_ab917b35a97050::t_4f1d1c3244d218 264-269
+  s_ab917b35a97050::t_26834028a8d3a4 43,148
+framework/framework-permission/src/main/java/com/serliunx/langchain/framework/permission/RequirePermission.java
+  s_ab917b35a97050::t_9992d5a09403b2 1-20
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/TeamDirectoryController.java
+  s_ab917b35a97050::t_e83e1551022f35 1-147
+knowledge-base/src/main/resources/db/migration/V29__task_center.sql
+  s_ab917b35a97050::t_69ecb0acffb1d1 1-37
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/KnowledgeRebuildMapper.java
+  s_ab917b35a97050::t_56eb53822a5f05 34-39,61
+  s_ab917b35a97050::t_5f7b9738c1f4b3 1-33,40-60,62-101
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/LibraryCareServiceImpl.java
+  s_ab917b35a97050::t_5d6b4dbced3d15 136,169,171-173,176,182,188
+  s_ab917b35a97050::t_42656b0dd0ee0d 1-3,5-56,58-63,65-88,90-135,137-168,170,174-175,177-181,183-187,189-195,197-267
+  s_ab917b35a97050::t_7f25577617cc0d 4,57,64,89,196
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/EvidenceGraph.java
+  s_ab917b35a97050::t_10b17a7b59ec85 1-175,177-204
+  s_ab917b35a97050::t_c87cd656515c17 176
+sdk/tests/knowledge-smoke.mts
+  s_ab917b35a97050::t_03d485a45836f5 1-19
+frontend-kb/src/components/ApplicationWebhookDialog.tsx
+  s_ab917b35a97050::t_e48253a8f7c2f5 1-63,65-100
+  s_ab917b35a97050::t_a4e158dba42e30 64
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeSearchLabServiceImpl.java
+  s_ab917b35a97050::t_0d68b61749bc33 1-7,9-17,20-141,148-161,166-167,169-249
+  s_ab917b35a97050::t_bb42b0f4b69b24 142-147,162-165,168
+  s_ab917b35a97050::t_bd656a53548471 8,19
+  s_ab917b35a97050::t_2fbb1abbf86749 18
+sdk/python/jarvis.py
+  s_ab917b35a97050::t_ef99c66bc85b57 1-37,39-47,49-109,114-116,138-144
+  s_ab917b35a97050::t_a11f42f4008ee1 110-113
+  s_ab917b35a97050::t_15b9f4a91a5c16 38,48
+  s_ab917b35a97050::t_f46d09816578b5 117-137,145-160
+knowledge-base/src/main/resources/db/migration/V24__workload_slots.sql
+  s_ab917b35a97050::t_bf71d2b441cd6e 1-22
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/RetrievalTuning.java
+  s_ab917b35a97050::t_c3771b9002917c 20,32,38,49
+  s_ab917b35a97050::t_6fed3ca54a8f4d 1-19,21-31,33-37,39-48,50-56
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/WorkspaceFlow.java
+  s_ab917b35a97050::t_9152e35b94b80a 29-30
+  s_ab917b35a97050::t_0afdb632e2c635 1-18,20-28,31-64
+  s_ab917b35a97050::t_0dca23aa3eba8f 19
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/ApplicationCallService.java
+  s_ab917b35a97050::t_e52325052ea5e3 1-26
+sdk/python/example.py
+  s_ab917b35a97050::t_ef99c66bc85b57 1-16
+frontend-kb/src/components/ApiDocumentationPanel.tsx
+  s_ab917b35a97050::t_f1b9aee08ca8cc 176-187,220,323
+  s_ab917b35a97050::t_fc3ae3b4b268ef 59-61,65,333
+  s_ab917b35a97050::t_9d5544006453af 366
+  s_ab917b35a97050::t_f32a6d6fdf5cdc 135,269-271,280,330,350
+  s_ab917b35a97050::t_eb4678920c6d2c 290-298
+  s_ab917b35a97050::t_263d0f581dc250 13-15,299-303,310-312,315-317,319-320,324-329,331-332,334-349,351-362,375
+  s_ab917b35a97050::t_8d30bdeed5c67d 304,308-309
+  s_ab917b35a97050::t_5eab99068637a6 3-4,11-12,124,131-132,165,231,234,288-289,305-307,313-314,318,321-322
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/source/SourceHttp.java
+  s_ab917b35a97050::t_8d7f83d9e7c1d0 1-121
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/KnowledgeModelEntity.java
+  s_ab917b35a97050::t_46152954725080 1-38
+frontend-kb/src/components/PublicSite.css
+  s_ab917b35a97050::t_7c3375c8a9c031 34,177-181
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/FileRevision.java
+  s_ab917b35a97050::t_9d83de2aa5b183 1-26
+sdk/mcp/package.json
+  s_ab917b35a97050::t_ce4d836b124c83 1-8
+knowledge-base/src/main/resources/db/migration/V30__version_packages.sql
+  s_ab917b35a97050::t_2d5f02417a8d90 1-29
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ApplicationServiceImpl.java
+  s_ab917b35a97050::t_fe4f0e6c293ac2 256
+  s_ab917b35a97050::t_c24650facd6fa8 450,456,472
+  s_ab917b35a97050::t_3bf5e264ddc22e 11-12,39,100-101,104-105,112-116,173-174,177-192,207,267-268,274,279,307-310,312,317-321,323-324,326-327,329-347,350-357
+  s_ab917b35a97050::t_108a30691123eb 81-82
+  s_ab917b35a97050::t_b78c87bc1ef4c5 78
+  s_ab917b35a97050::t_eca60af189d587 3,68,77,83,102-103,111,122,175-176,210,273,322,325,328,348-349,395-396,401
+  s_ab917b35a97050::t_eea697370f2c1c 69
+  s_ab917b35a97050::t_b44d43ac7b75e8 211
+  s_ab917b35a97050::t_a1a99f2fbc7466 277-278,280
+  s_ab917b35a97050::t_ce6bee7c862fca 261
+  s_ab917b35a97050::t_1a5698d0e45ad2 271-272
+  s_ab917b35a97050::t_cf719bb0c2ddbd 358
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/VisualLookupServiceImpl.java
+  s_ab917b35a97050::t_8dfcd4668d2c99 15-21,45-86
+  s_ab917b35a97050::t_4e08eb7e0d2604 1-14,22-44,87-109
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeDocumentIndexRepository.java
+  s_ab917b35a97050::t_f376f9b604efd9 11,41,55,83,89-94,100-112
+  s_ab917b35a97050::t_98ccaec1fe15ad 231-241,327-338
+  s_ab917b35a97050::t_07d6db2bd9529b 288-301,339
+  s_ab917b35a97050::t_ac0aa44f97253f 95,305
+  s_ab917b35a97050::t_2b4fd174d901ab 50,54,56,80-81,87
+  s_ab917b35a97050::t_b4bd32f7d4e8a5 88,340
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ApplicationWebhookServiceImpl.java
+  s_ab917b35a97050::t_855e3da04e4497 1-100
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/ApplicationPrincipal.java
+  s_ab917b35a97050::t_41e529011b47ce 3-4,12-14,18-25,30-32
+  s_ab917b35a97050::t_dd8348a25a988b 26-29
+frontend-kb/index.html
+  s_ab917b35a97050::t_6c4fc042b8763f 7-8
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/DocumentProcessing.java
+  s_ab917b35a97050::t_f2103931b53822 1-64,66-69,72-89,91-108,112,114-115,122-136
+  s_ab917b35a97050::t_3577bf5f53f725 65,70-71,90,109-111,113,116-121
+frontend-kb/src/components/ApplicationControls.css
+  s_ab917b35a97050::t_44fdc1168b66b4 1-36
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeFileResponse.java
+  s_ab917b35a97050::t_723d0e4dbae74b 24-28
+  s_ab917b35a97050::t_5633ff7ed50ad3 19
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/KnowledgeSearchLabMapper.java
+  s_ab917b35a97050::t_ed606a479fbf0a 1-186,188-208
+  s_ab917b35a97050::t_9312a7d1b16ba2 187
+framework/framework-permission/src/main/java/com/serliunx/langchain/framework/permission/PermissionContext.java
+  s_ab917b35a97050::t_7ec9845f2516c4 1-40
+scripts/install_kb_hnsw.sql
+  s_ab917b35a97050::t_ddf3bf096335dc 1-21
+frontend-kb/src/components/VersionPanel.tsx
+  s_ab917b35a97050::t_66a828be59c014 100
+  s_ab917b35a97050::t_91563145a586e6 63
+  s_ab917b35a97050::t_b9c223568e6534 1-62,64-99,101-112
+frontend-kb/src/components/CompareSearch.tsx
+  s_ab917b35a97050::t_70ae292e285dd9 6,24
+  s_ab917b35a97050::t_b9a7004a3dcf3a 1-5,7-23,25-80
+frontend-kb/src/components/SearchControls.tsx
+  s_ab917b35a97050::t_81930e8d96f290 6,217,219-234,240,260
+  s_ab917b35a97050::t_9494c56a3a2e98 35,37,53,128,130,176,235,237,253
+  s_ab917b35a97050::t_164d5ee4a16dc2 1-5,8-34,36,38-52,54-127,129,131-141,145-148,150-158,160-161,163-170,173-175,177-194,196-197,200-216,236,238-239,241-252,254-259,261
+  s_ab917b35a97050::t_defff7ae5f8731 218
+  s_ab917b35a97050::t_77c35b7c3db8df 7,142-144,149,159,162,171-172,195,198-199
+frontend-kb/src/components/SearchStrategy.tsx
+  s_ab917b35a97050::t_c5ccfb7a746e8e 1-6,9-10,12-66
+  s_ab917b35a97050::t_8b49f7f020e3ad 7-8,11
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/CollaborationUnitMapper.java
+  s_ab917b35a97050::t_256420ae57efd0 1-15
+frontend-kb/src/components/BrandLogo.tsx
+  s_ab917b35a97050::t_6c4fc042b8763f 1-7
+docs/publication-and-operations.md
+  s_ab917b35a97050::t_c0b39db84e6d2f 1-42
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/ApplicationControlService.java
+  s_ab917b35a97050::t_18ce78130c329c 1-32
+framework/framework-quota/src/main/java/com/serliunx/langchain/framework/quota/concurrent/RedisPermitPool.java
+  s_ab917b35a97050::t_d2e0ef395a6251 1-112
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/AdministrationController.java
+  s_ab917b35a97050::t_8076438ec70ce5 1-188
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeInsightServiceImpl.java
+  s_ab917b35a97050::t_c22b2544e9945e 83-84
+  s_ab917b35a97050::t_fcdec69cb82f27 1-47,49-70,77-78,85,87-104,109,112,118-130,139-211
+  s_ab917b35a97050::t_67717b6eacf21b 48
+  s_ab917b35a97050::t_a57310a07fee7a 71,75
+  s_ab917b35a97050::t_5fcbd8c298c319 79-80
+  s_ab917b35a97050::t_dfeff319b44c69 72-74
+  s_ab917b35a97050::t_32b1061a58f8f1 76
+  s_ab917b35a97050::t_45a9d6eb67ae24 81-82
+  s_ab917b35a97050::t_6f11909a967f15 86
+  s_ab917b35a97050::t_67c7a77211830f 105-108
+  s_ab917b35a97050::t_4b49813f5e9fdc 110-111
+  s_ab917b35a97050::t_fc2abc1dbfec53 113-117
+  s_ab917b35a97050::t_38d001c0a5594c 131-133,136-138
+  s_4429ce17527bc5::t_cb39395648f39d 134-135
+framework/framework-security/src/main/java/com/serliunx/langchain/framework/security/session/SessionService.java
+  s_ab917b35a97050::t_6475aef528b773 7-8,17,41-82,108-112,139,141,146,149-151,165-179,182-188,194-224
+  s_ab917b35a97050::t_4ce49a76bd9708 225
+docs/retrieval.md
+  s_ab917b35a97050::t_74679ef4034093 42
+  s_ab917b35a97050::t_ebd9c40a5e8066 1-14,16-41,43-96,98-112,114-130,132-133,135-142
+  s_ab917b35a97050::t_49ea15639e71e6 15,97,113,131,134
+  s_ab917b35a97050::t_5a79c8c8b9a7d7 143-177
+frontend-kb/src/components/PublicationPanel.tsx
+  s_ab917b35a97050::t_393e73948a811d 1-78
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/VisualLookupResult.java
+  s_ab917b35a97050::t_d9c9638480ddf3 1-26
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/RetrievalTuningServiceImpl.java
+  s_ab917b35a97050::t_09332474c03e98 1-209
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ApplicationMcpServiceImpl.java
+  s_ab917b35a97050::t_b3e8e207832a52 1-6,8-15,17-27,36-40,43,45-52,54,66-73,75-129
+  s_ab917b35a97050::t_aa66fbb23e57ee 7,16,28-35,41-42,44,53,55-65,74
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/RecycleRepository.java
+  s_ab917b35a97050::t_cedc3aeafba4f8 151-162,164-169,171-172,174-176
+  s_ab917b35a97050::t_70896a94dc0fad 42-47,132
+  s_ab917b35a97050::t_0f9bbd59eccb11 1-41,48-131,133-150,163,170,173,177-208
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/Administration.java
+  s_ab917b35a97050::t_285370ce8457ef 1-111
+frontend-kb/src/components/DocumentsPanel.tsx
+  s_ab917b35a97050::t_a1c90528e13cd0 20-27,30,159,177-179,181-188,191-196,361-362,366-367,377,385,387,408,500,517-524,536,547,559-560,655-656
+  s_ab917b35a97050::t_a993cfced5f1d8 56-57,96,98-100,386,645
+  s_ab917b35a97050::t_9a49c9d909da73 1,164-165,180,215,217,230,303,371-373,375,393
+  s_ab917b35a97050::t_661737baaeec94 189-190,741,747-748,763
+  s_ab917b35a97050::t_41dcaaf4907c6e 407
+  s_ab917b35a97050::t_c55b2e132380e0 2,161-162,308,314,350,363-365,376,389-392,400,413-414,565,624,629,657
+  s_ab917b35a97050::t_221e71b0ddd101 14,642-643
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/ApplicationWebhookService.java
+  s_ab917b35a97050::t_d2cfd0b901532e 1-26
+frontend-kb/src/components/TeamDirectory.tsx
+  s_ab917b35a97050::t_4d2702a80da69b 1-105
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/IndexIntelligence.java
+  s_ab917b35a97050::t_47139c58d2fb8c 1-18,20-31,33-38,40,42-44,56-58,64,77-102,108-237
+  s_ab917b35a97050::t_72d2fc07368c7e 19,32,45-51,53-55
+  s_ab917b35a97050::t_83ff964dfaa57b 41,52,59-63,66-76
+  s_ab917b35a97050::t_794c14644d0a4f 65
+  s_ab917b35a97050::t_ec2c15b6e1f1ad 39,103-107
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/TeamDirectoryService.java
+  s_ab917b35a97050::t_bb26440037c0cf 1-47
+scripts/monitoring/knowledge-dashboard.json
+  s_ab917b35a97050::t_1693b371b723d1 1-238
+frontend-kb/src/components/DocumentTable.css
+  s_ab917b35a97050::t_beeae37c47160b 12-13,27-30
+  s_ab917b35a97050::t_1b2c8896ec7dc4 23-25
+  s_ab917b35a97050::t_528e2efc6894c4 1-11,14-22,26,31-34
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/controller/CollaborationHttpTest.java
+  s_ab917b35a97050::t_d7ab7d7ed7ccf8 1-4,6-59,63-123,141-183,185-202
+  s_ab917b35a97050::t_4309ac0ded48dc 5,60-62,124-130,133-140,184
+  s_ab917b35a97050::t_1add68b0af519f 131-132
+frontend-kb/public/jarvis.svg
+  s_ab917b35a97050::t_4bb9b503ccdee2 1-4
+sdk/python/receiver.py
+  s_ab917b35a97050::t_b1f57ca761f372 1-42
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeSearchLabServiceTest.java
+  s_ab917b35a97050::t_6a63f6af17e7ac 4-5,16,50-62
+  s_ab917b35a97050::t_653c6bfa67f8ff 1-3,6-15,17-49,63-76
+frontend-kb/src/components/ApplicationsPanel.tsx
+  s_ab917b35a97050::t_d5095663e525a8 204-205
+  s_ab917b35a97050::t_8a05e70742b504 4,6-7,157,202-203,232-237,239-240,282,290-296,302-305,325,329,355,358,368-369,371-372,374,395,397,399-409,411-412,427,468-477,480-485,496
+  s_ab917b35a97050::t_2388e376b4fdd4 9,89-91,159,163-164,206-207,238,283,286-289,306-310,370,373,387-394,396,398,410,416,435,461,478-479
+  s_ab917b35a97050::t_b9912ec9cd17c0 285
+  s_ab917b35a97050::t_028d1602ad0ef8 229-231
+  s_ab917b35a97050::t_da4159fe1d2479 5
+  s_ab917b35a97050::t_500e0340deaa53 284
+  s_ab917b35a97050::t_a334bd481b342b 18
+  s_ab917b35a97050::t_a5f8c188b26e74 385
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/web/ResourceQuotaExceptionHandler.java
+  s_ab917b35a97050::t_c84380018d7632 1-27
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/AuthApiCode.java
+  s_ab917b35a97050::t_3f4d1831b27036 17-18
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/AccountSessionController.java
+  s_ab917b35a97050::t_8b6dee102a4d16 50-51,58,73-75,82-83,90
+  s_ab917b35a97050::t_87817541d8d97d 1-49,52-57,59-72,76-81,84-89,91-110
+knowledge-base/src/main/resources/db/migration/V18__application_access_and_events.sql
+  s_ab917b35a97050::t_d2cfd0b901532e 1-101
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/LibraryCareController.java
+  s_ab917b35a97050::t_8e085545091ecf 1-154
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/WorkspaceReportServiceImpl.java
+  s_ab917b35a97050::t_91055a80e84e13 6,33-42
+  s_ab917b35a97050::t_0ba295e03ab0da 1-5,7-32,43-62
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeModelService.java
+  s_ab917b35a97050::t_ddb64ab19ddc78 1-47
+docs/insights.md
+  s_ab917b35a97050::t_be3ee3b453b442 72
+  s_ab917b35a97050::t_c719a1a5ad3ed3 1-70,73-81
+  s_ab917b35a97050::t_f4f3177279206b 71
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/source/KnowledgeSourceWorker.java
+  s_ab917b35a97050::t_5177af79675f29 1-4,6-10,12-42,44-45,49-64,66-71,74-96,103-104,106-128,132-166
+  s_ab917b35a97050::t_f7fc707878dc5f 5,72-73
+  s_ab917b35a97050::t_2675c3d2574f16 11,43,46-48,65,97-102,105,129-131
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/OfficePreviewService.java
+  s_ab917b35a97050::t_229f34df382948 1-21,23-24,26-31,33-34,36
+  s_ab917b35a97050::t_d7d2c415124e9f 22,25,32,35
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/AuthServiceImpl.java
+  s_ab917b35a97050::t_3f4d1831b27036 19,105,119-125
+  s_ab917b35a97050::t_1b9bd3b86f9c86 145,149,152-155
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/WorkspaceFlowController.java
+  s_ab917b35a97050::t_53c1504090dee0 47
+  s_ab917b35a97050::t_b311e8845072ed 12,26
+  s_ab917b35a97050::t_0d3c2131db2655 1-11,13-25,27-46,48-105
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/PublicLibrarySharingController.java
+  s_ab917b35a97050::t_58622346c11962 1-49
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/config/KnowledgePermissionConfiguration.java
+  s_ab917b35a97050::t_95185fee1729f4 8-9,15,34,39,59-61,63,69-80
+  s_ab917b35a97050::t_09ca524da6f002 1-7,11-14,16-33,36,38,41-46,49-58,62,64,67-68,81-84
+  s_ab917b35a97050::t_695d6e1bf7060b 10,35,37,40,66
+  s_ab917b35a97050::t_1b9bd3b86f9c86 65
+  s_ab917b35a97050::t_5b9933b3d88a27 47-48
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/PdfLayout.java
+  s_ab917b35a97050::t_b39da8108a0d8d 1-109
+framework/framework-model/pom.xml
+  s_ab917b35a97050::t_68377ed1c8ef8a 1-18
+sdk/typescript/jarvis.ts
+  s_ab917b35a97050::t_a11f42f4008ee1 43,45-63,176-179
+  s_ab917b35a97050::t_c35ff10b47ddd4 182-205
+  s_ab917b35a97050::t_ef99c66bc85b57 1-11,16-24,30-42,44,64-70,72-96,98-108,110-175,180-181,206-214
+  s_ab917b35a97050::t_7c6ad7c799a13e 71
+  s_ab917b35a97050::t_15b9f4a91a5c16 97,109
+  s_ab917b35a97050::t_42c0352398c5a9 25-29
+  s_ab917b35a97050::t_d168757fc01189 12-15
+frontend-kb/src/components/KnowledgeGraph.tsx
+  s_ab917b35a97050::t_6f1e505aa1e62a 2-14,16-44,46-90,98,101,109-111,113,115-118,120-126,128-131,134-137
+  s_ab917b35a97050::t_d717bfc9c732c1 1,15,45,91-97,99-100,102-108,112,114,119,127,132-133
+frontend-kb/src/components/DataSourcesPanel.tsx
+  s_ab917b35a97050::t_ff5549a76c9d22 1
+  s_ab917b35a97050::t_f8b26f9b009aa3 2-23,25-81,83-84,86-109,111-121,123-152,154-161,163-172,174-217,221-238
+  s_ab917b35a97050::t_641e2737ac3653 82,218-220
+  s_ab917b35a97050::t_31d657c602e094 122,153,162,173
+  s_ab917b35a97050::t_bb8641dba6fd41 24,85,110
+frontend-kb/src/components/WorkspaceReports.tsx
+  s_ab917b35a97050::t_093bea1741954b 156-160
+  s_ab917b35a97050::t_bdedd466ce6b00 1-16,18-23,25-38,40-95,99-155,161-164
+  s_ab917b35a97050::t_c74a0fa7dcf734 17,24,39,96-98
+frontend-kb/src/components/CollabUI.tsx
+  s_ab917b35a97050::t_f1b9aee08ca8cc 9
+  s_ab917b35a97050::t_259a308cbe22f8 1-8,10-128
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ApplicationPermissionScope.java
+  s_ab917b35a97050::t_dcfc94508072a5 23-24
+  s_ab917b35a97050::t_6ad58e17a827bb 18,22
+  s_ab917b35a97050::t_aae0573fa97073 1-17,19-21,25-51
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/ExactSearchExpression.java
+  s_ab917b35a97050::t_165478a481fd97 1-126
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/WorkspaceReportMapper.java
+  s_ab917b35a97050::t_969762666eb839 1-31,42-119
+  s_ab917b35a97050::t_91055a80e84e13 32-41
+frontend-kb/src/components/DocumentsPanel.css
+  s_ab917b35a97050::t_ab4fcbef174481 99,104-105,108,146,148-149
+  s_ab917b35a97050::t_6397d6590c1568 131,147
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeSearchSettings.java
+  s_ab917b35a97050::t_f48a7f975e9c98 1-18
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeFileService.java
+  s_ab917b35a97050::t_58ce5ca655a8ca 94-96
+  s_ab917b35a97050::t_d3a0a06b8e0268 41
+  s_ab917b35a97050::t_7e4580fce3bb45 105-107
+  s_ab917b35a97050::t_0f60d9490f3f68 7,53-64
+  s_ab917b35a97050::t_389fb1ee33ef23 42-52
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeSourceCode.java
+  s_ab917b35a97050::t_24315107c2515b 1-25
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/WordPreview.java
+  s_ab917b35a97050::t_229f34df382948 1-19
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/KnowledgeRebuildEntity.java
+  s_ab917b35a97050::t_6de43c2c68ea29 31
+  s_ab917b35a97050::t_95a097b2a47d8c 1-30,32-38
+frontend-kb/src/components/AdminPanels.tsx
+  s_ab917b35a97050::t_7a85898db09d0d 76,114,118-123,126,179,183-185
+  s_ab917b35a97050::t_7241d624f9d7dd 2-45,47-48,50-53,55-75,77-113,115-117,124-125,127-178,180-182,186-293,295-297
+  s_ab917b35a97050::t_095e58b08833ac 1,46,49,54,294
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/index/VisualLookupFeaturesTest.java
+  s_ab917b35a97050::t_a59f77f504114b 1-51
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeEmbeddingClient.java
+  s_ab917b35a97050::t_2b4fd174d901ab 44-46,48,121-123,125-126
+  s_ab917b35a97050::t_96795c598f28e5 5-8,40-41,49-50,53-57,60,67,120,124,127,135-144,148-150,167
+  s_ab917b35a97050::t_283673b5fc1fa1 17,47
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeDocumentIndexProgress.java
+  s_ab917b35a97050::t_a5f03e61c04f17 21
+frontend-kb/src/components/FlowPanels.css
+  s_ab917b35a97050::t_2c2b34098b43d3 1-40,44-50,52
+  s_ab917b35a97050::t_b609f2b62264b3 41-43,51
+frontend-kb/src/components/FlowPanels.tsx
+  s_ab917b35a97050::t_a1357efbc95df0 2-5,8-10,12-13,15-66,68-83,94-117,119-196,198-209
+  s_ab917b35a97050::t_0e4dc450839b1d 67
+  s_ab917b35a97050::t_287a8f0176a1a0 85,87-91
+  s_ab917b35a97050::t_0ba74ccce8c7ea 14,86,92
+  s_ab917b35a97050::t_db25ba2cd365f3 118,197
+  s_ab917b35a97050::t_c5f43b7735602a 1,6-7
+  s_ab917b35a97050::t_500e0340deaa53 11,84,93
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeOpenApiServiceImpl.java
+  s_ab917b35a97050::t_5ef2a100301053 44,46,328-329,336-338,340-343,345-351
+  s_ab917b35a97050::t_984fffe071244e 3,67,82,88,92,112-113,121,290,296-300,326,330,335,339,344
+  s_ab917b35a97050::t_5af8423b118f2c 21,65,80,89-90,307-308,331-334
+  s_ab917b35a97050::t_d3d2d932616b14 239,252,265
+  s_ab917b35a97050::t_9f26e89543f276 6-7,9-11,36-43,66,81,93,114-115,117,134,146,158,170-180,182-191,193-214,226,238,251,264,278,291-295,301-305,327,353-360,362-375,385-387,394
+  s_ab917b35a97050::t_fa47d615549482 227
+  s_ab917b35a97050::t_cc81593615a024 279,361
+  s_ab917b35a97050::t_8af8cbd77a0a38 91
+  s_ab917b35a97050::t_6061abf51e73f7 83
+  s_ab917b35a97050::t_43ddddb99d7a18 181
+  s_ab917b35a97050::t_4602c91f26afc5 192
+  s_ab917b35a97050::t_6bceb369b197dc 390
+  s_ab917b35a97050::t_296af083f90ba8 68
+  s_ab917b35a97050::t_62e1b915efdb84 352
+  s_ab917b35a97050::t_87225bafb03188 306,309-325
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/ApplicationController.java
+  s_ab917b35a97050::t_78e8bfbf2d7392 77-80
+  s_ab917b35a97050::t_0a0eea22461019 82
+  s_ab917b35a97050::t_cd186e09bc3b4a 8-10,53,59,61-62,66-76,81,83
+  s_ab917b35a97050::t_ae27d9ff83d641 3,46
+  s_ab917b35a97050::t_82b69298e1c232 84
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/KnowledgeModelMapper.java
+  s_ab917b35a97050::t_7a775c554464a0 1-15
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/KnowledgeOperationsController.java
+  s_ab917b35a97050::t_02e6f6c63a1506 75
+  s_ab917b35a97050::t_e0fb881e0d65a6 1-65,85
+  s_ab917b35a97050::t_a111911771d695 66-74,76-84
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeSearchResultCache.java
+  s_ab917b35a97050::t_42c3e20ad1004d 5,64,70,78,113-114
+  s_ab917b35a97050::t_6839642a1f53e6 117
+scripts/monitoring/prometheus.yml
+  s_ab917b35a97050::t_905382f8b0f623 1-11
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/RetrievalRegressionWorker.java
+  s_ab917b35a97050::t_10e339c64532b0 1-35,39-115
+  s_ab917b35a97050::t_5243fe28f7b1ef 37-38
+  s_ab917b35a97050::t_342f8ba59fa775 36
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/ApplicationPolicy.java
+  s_ab917b35a97050::t_eca60af189d587 18,32
+  s_ab917b35a97050::t_d2cfd0b901532e 1-17,21-23,31,33-54
+  s_ab917b35a97050::t_07433d3707672e 19-20,24-30
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeDocumentChunker.java
+  s_ab917b35a97050::t_5d525e8e3dfa92 65,92-97,106,129,131-135,137,141,321,323-324,333-336,344,349
+  s_ab917b35a97050::t_755fcb6df08b28 3,22,43,51-55,57,81-86,98-100
+  s_ab917b35a97050::t_2a733f9c026b70 17,107-114,116,118-120,122-123,125-127,130,136,159,161,172,187
+  s_ab917b35a97050::t_e725a554217ffc 306-307,314,359,394,397-399,477-482,491
+  s_ab917b35a97050::t_9518df4a96f42a 9,42,45-50,56,58
+  s_ab917b35a97050::t_4751e3c1752e78 87-91,117,124,128,149-154
+  s_ab917b35a97050::t_d7d239e552aa49 44,156
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/WorkloadServiceImpl.java
+  s_ab917b35a97050::t_57e36989d37018 1-7,9-22,25-35,37,40-67,69-72,74-76,103-149,152-162,165-185,188-218
+  s_ab917b35a97050::t_07d6db2bd9529b 8,23-24,36,38-39,68,73,77-102,186-187
+  s_ab917b35a97050::t_3d9f60a413b3aa 150-151,163-164
+knowledge-base/src/main/resources/db/migration/V24.1__document_validity.sql
+  s_ab917b35a97050::t_cf3b105c0c61ee 1-9
+frontend-kb/src/components/DocumentPreview.tsx
+  s_ab917b35a97050::t_5fe3bb25c81604 2,6-17,19-38,40-42,66-69,71-75,77-85,90,93-94,96,98-119,125-132,134-139,141-155,158-177,180-182,188-189,192-193,196-197,199-200,202-203,206-209,225,239,266-304
+  s_ab917b35a97050::t_972059eba86e27 1,70,190-191,194-195,198,205,240-265
+  s_ab917b35a97050::t_a3f1a542f9942d 3-5,18,39,43-65,86-89,92,95,140,156-157,178-179,210-224,226-238
+  s_ab917b35a97050::t_2e8c0b7f174a6d 76,183-187
+  s_ab917b35a97050::t_35e5f088fe20c8 121-122
+  s_ab917b35a97050::t_9d5468a3f5a9dd 91,97,204
+  s_ab917b35a97050::t_13a01e981c6b25 120,123-124,133,201
+knowledge-base/src/main/resources/db/migration/V34__application_controls.sql
+  s_ab917b35a97050::t_1d1228d329b73c 1-81
+frontend-kb/src/access.ts
+  s_ab917b35a97050::t_ef95fcfdd9472e 1-159
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/VisualLookupController.java
+  s_ab917b35a97050::t_e1123a8cdb01eb 1-15,17-31,45-58
+  s_ab917b35a97050::t_92c430eeac2b77 16,32-44
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/ApplicationApiCode.java
+  s_ab917b35a97050::t_41e529011b47ce 15-20
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/CollaborationServiceImpl.java
+  s_ab917b35a97050::t_37c5bbdacae424 86
+  s_ab917b35a97050::t_f9928aa80e56ad 1-85,87-269
+knowledge-base/src/main/resources/db/migration/V37__visual_lookup.sql
+  s_ab917b35a97050::t_02d67f1426d704 1-18
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeSearchRequest.java
+  s_ab917b35a97050::t_ade8dcc168658f 36
+  s_ab917b35a97050::t_ebac46b5b29921 24-26,39,41-55,61-63,73
+frontend-kb/src/components/WorkspaceTools.tsx
+  s_ab917b35a97050::t_d64f518b64de31 141,165-174,180
+  s_ab917b35a97050::t_071eceda0d2bde 14,26,47-48,54
+  s_ab917b35a97050::t_b43846373343d0 9-10,59,99
+  s_ab917b35a97050::t_a8ed1c32d8ebca 1-8,11-13,15-25,27-46,49-53,55-58,60-98,100-140,142-164,175-179,181
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/LibraryVersionService.java
+  s_ab917b35a97050::t_c24e83732f1831 15-20
+  s_ab917b35a97050::t_8acb1054e00eed 1-14,21-35
+frontend-kb/src/components/DocumentTable.tsx
+  s_ab917b35a97050::t_8ca484cb4c5fe0 1-156,158-184,186-187
+  s_ab917b35a97050::t_562864d5486c80 157,185
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeFileServiceImpl.java
+  s_ab917b35a97050::t_75fafcdcde5420 57,139,450,452
+  s_ab917b35a97050::t_60fe8ce460c71d 3,134-135,141-150,159-160
+  s_ab917b35a97050::t_6bc19a4e4800bb 449
+  s_ab917b35a97050::t_daf287f5c4542a 436
+  s_ab917b35a97050::t_2d9e8aebb6742b 213-218,221-228
+  s_ab917b35a97050::t_a5c309b3adeecc 20,68,76-77,80-82,102,108-109,284
+  s_ab917b35a97050::t_d635abf33d6934 122-133
+  s_ab917b35a97050::t_e285ba8567574e 28-34,67,83,154-156,229,253-260,262-283,285-385,418-420,447-448
+  s_ab917b35a97050::t_7e4580fce3bb45 456-467
+sdk/mcp/example.mjs
+  s_ab917b35a97050::t_ce4d836b124c83 1-50
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeOpenApiService.java
+  s_ab917b35a97050::t_9f26e89543f276 13-16,70-71,77-85
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/index/KnowledgeOfficePreviewTest.java
+  s_ab917b35a97050::t_b2d2f13edb2079 1-12,14-49,106-128
+  s_ab917b35a97050::t_06b65aac44343b 13,50-105
+docs/access-control.md
+  s_ab917b35a97050::t_8444cbe4bc3b07 1-69
+frontend-kb/src/components/RetrievalTuning.css
+  s_ab917b35a97050::t_378a3fe6414f1d 1-7
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ModelCredentials.java
+  s_ab917b35a97050::t_505801ed81f489 1-68
+docs/processing.md
+  s_ab917b35a97050::t_0737ca5dd46850 1-46,49-77
+  s_ab917b35a97050::t_55cdaada23920a 47-48
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/KnowledgeSourceMapper.java
+  s_ab917b35a97050::t_0a0eea22461019 1-57
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/KnowledgeSearchRuleEntity.java
+  s_ab917b35a97050::t_98d5298cbdb7a1 1-31
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/AccountEntity.java
+  s_ab917b35a97050::t_1bc3543775923b 34-39
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/OpenLibraryServiceImpl.java
+  s_ab917b35a97050::t_a65ef94391cc56 1-137
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/service/impl/ApplicationWebhookSenderTest.java
+  s_ab917b35a97050::t_d45eaa37fd69c8 1-58
+frontend-kb/src/components/Access.css
+  s_ab917b35a97050::t_e4e4dec37c58a7 1-60,62-100,102-116
+  s_ab917b35a97050::t_efc9b20a3516f4 101
+  s_ab917b35a97050::t_a3e1142b8d90f8 61
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/WorkspaceReportService.java
+  s_ab917b35a97050::t_91055a80e84e13 17-18
+  s_ab917b35a97050::t_84de1639457003 1-16,19-23
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/IndexWorkspaceServiceImpl.java
+  s_ab917b35a97050::t_3f411b8bcc4d46 238
+  s_ab917b35a97050::t_a3f7e970030282 275
+  s_ab917b35a97050::t_6de43c2c68ea29 130,162,285-296,302
+  s_ab917b35a97050::t_a8f9787211e8d0 226-228,303
+  s_ab917b35a97050::t_19a23ceca3407a 46
+  s_ab917b35a97050::t_c74a0fa7dcf734 244,249,255-263,267-268
+  s_ab917b35a97050::t_72d2fc07368c7e 38,195,198-199,201,207-209
+  s_ab917b35a97050::t_be2849a2950e64 151-152,200
+  s_ab917b35a97050::t_8f53c80b3b953a 1-37,40,42-45,47-129,131-136,138-140,144-147,149-150,153-161,163-194,196-197,203-206,210-225,229-237,239-243,245-248,250-254,264-266,269-274,276-284,297-301,304-317
+  s_ab917b35a97050::t_ee481418fbdb2d 39,137,148,202
+  s_ab917b35a97050::t_2b4fd174d901ab 41,141-143
+frontend-kb/src/components/SearchTools.css
+  s_ab917b35a97050::t_5f165727edab34 1-34,36-47,49-53,64-65
+  s_ab917b35a97050::t_0ad944995fe573 35,48,54-63
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/index/StructuredTableEngineTest.java
+  s_ab917b35a97050::t_4f134e60272a42 1-113
+knowledge-base/src/main/resources/db/migration/V26__library_collaboration.sql
+  s_ab917b35a97050::t_5ba7524408bee0 1-167
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/controller/PermissionEnforcementHttpTest.java
+  s_ab917b35a97050::t_cd7b6501a3bebc 5-6,30,78,133-134,211-225,231-302
+  s_ab917b35a97050::t_14f907028a1958 1-4,7-29,31-77,79-91,104-132,135-158,160-164,178-210,303-345
+  s_ab917b35a97050::t_0f9b26a99518b3 92-103
+  s_ab917b35a97050::t_1b9bd3b86f9c86 159
+  s_ab917b35a97050::t_8bc10d181e0646 165-177
+  s_ab917b35a97050::t_9df280b04e30de 226-230
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ApplicationWebhookDispatcher.java
+  s_ab917b35a97050::t_4f162f9eea119e 111
+  s_ab917b35a97050::t_2675c3d2574f16 4,31-35,82,94-95,129
+  s_ab917b35a97050::t_51d7c0212b53ff 106
+  s_ab917b35a97050::t_07433d3707672e 24,41,43
+  s_ab917b35a97050::t_45c3476ed040a0 91
+  s_ab917b35a97050::t_d6231daf5fe1fe 116
+  s_ab917b35a97050::t_44c0341d99123a 1-2,5-23,25-30,36-40,42,44-81,83-90,92-93,96-98,100-105,107-110,112-115,117-119,127-128,130-135
+  s_ab917b35a97050::t_c99a2ea8c930cd 120
+  s_ab917b35a97050::t_714c607ee1b5c8 3,99,121-126
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeSearchEvaluation.java
+  s_ab917b35a97050::t_2d29d68d03ec64 1-74
+frontend-kb/package.json
+  s_ab917b35a97050::t_b1e6016c0df7d6 25-26
+  s_ab917b35a97050::t_230b8b54e6cc3c 14-17
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/KnowledgeDocumentController.java
+  s_ab917b35a97050::t_825dffe45a2323 69,82,145
+  s_ab917b35a97050::t_2cbf36ed0855ca 124-125,131,148-152,155
+  s_ab917b35a97050::t_ae27d9ff83d641 3,77,129,166,190,216,240
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/AccountSession.java
+  s_ab917b35a97050::t_e61b80d463a188 1-19
+frontend-kb/src/components/RetrievalTuning.tsx
+  s_ab917b35a97050::t_d5f2d990c537f1 1-125,127-207
+  s_ab917b35a97050::t_6c418a7b6f0678 126
+LICENSE
+  s_ab917b35a97050::t_442cfc54832863 1-88
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/InsightQuality.java
+  s_ab917b35a97050::t_6a25d63ed39849 1-97
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/AdministrationCode.java
+  s_ab917b35a97050::t_da8f7299d4a3d7 1-17,20-39
+  s_ab917b35a97050::t_f411cf5fc1dda4 18-19
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/config/KnowledgeWebConfiguration.java
+  s_ab917b35a97050::t_5b9933b3d88a27 52-53
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ResourceUsageServiceImpl.java
+  s_ab917b35a97050::t_5a902044a13178 58
+  s_ab917b35a97050::t_a67540f0597b43 7-8,12,23,26,46-47,50,54-57,59-62,66-70,100,114,121-122
+  s_ab917b35a97050::t_578d830f435f62 1-6,9-11,13-22,24-25,27-45,48-49,51-53,63-65,71-96,101-105,107-108,110-111,113,115-120,123-153
+  s_ab917b35a97050::t_049785c1873f4f 97-99,106,109,112
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/KnowledgeInsightMapper.java
+  s_ab917b35a97050::t_cb7839bdbd2c58 32-34
+  s_ab917b35a97050::t_10fa39cd4c6387 1-5,7-30,35-36,39-56,58-62,64-68,70-80,82-101,108-112
+  s_ab917b35a97050::t_e49a4dbb5d97d1 6,37-38,102-107
+  s_ab917b35a97050::t_a5fb1e4c0f0be8 57,63,69,81
+  s_ab917b35a97050::t_9ed91ea81bbeaf 31
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/index/KnowledgeOcrTest.java
+  s_ab917b35a97050::t_06e71a1ba5593e 1-82
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeWordDocumentReader.java
+  s_ab917b35a97050::t_03b4150c7a5fc6 5-8,22,44,47,49-50,56,61-63,87-89
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/metrics/KnowledgeSearchActivityRecorder.java
+  s_ab917b35a97050::t_cde21062771b30 1-10,13-71
+  s_ab917b35a97050::t_2fbb1abbf86749 12
+  s_ab917b35a97050::t_14382ff8dc4c77 11
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/service/impl/IndexWorkspaceServiceImplTest.java
+  s_ab917b35a97050::t_98d38ce7789d2a 1-21
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/RetrievalTuningService.java
+  s_ab917b35a97050::t_e6495d49d9d8fe 1-30
+frontend-kb/README.md
+  s_ab917b35a97050::t_0c6a4f31c63204 24-26
+  s_ab917b35a97050::t_500e0340deaa53 16
+  s_ab917b35a97050::t_70d5f5bd7f8fd0 21-22
+  s_ab917b35a97050::t_0b49bc22f9d15c 12,18-20
+  s_ab917b35a97050::t_6de01cfe559327 23
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ApplicationWebhookSender.java
+  s_ab917b35a97050::t_855e3da04e4497 1-172
+docs/collaboration.md
+  s_ab917b35a97050::t_61553fe5082dfb 15
+  s_ab917b35a97050::t_801f3ddd580457 1-14,16-57
+scripts/backup/selftest.py
+  s_ab917b35a97050::t_0b5f9445783fc8 1-108
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/KnowledgeBaseEntity.java
+  s_ab917b35a97050::t_f9af346665cf2b 27
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeOcr.java
+  s_ab917b35a97050::t_47f468eb323e92 1-11,13-15,19-76,81-83,85-98,106-111,113-118,120-123,125-135,137-144,146-180
+  s_ab917b35a97050::t_f7fc707878dc5f 12,16-18,77,80,84,99-105,124,136,145
+  s_ab917b35a97050::t_755fcb6df08b28 78-79,112,119
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/PublicSearchBatch.java
+  s_ab917b35a97050::t_405854821db35a 1-17
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeSearchResponse.java
+  s_ab917b35a97050::t_f4ff899e92cb11 3,7,13-17,24-28,44-61
+  s_ab917b35a97050::t_f3aa1ae903f59e 18,29-43
+frontend-kb/src/components/InsightsPanel.css
+  s_ab917b35a97050::t_10c93e882e6dea 99-100
+  s_ab917b35a97050::t_4880483a39c939 1-62,66-98,101-130
+  s_ab917b35a97050::t_dd032853ec19b3 63-65
+knowledge-base/src/main/resources/db/migration/V40__storage_inspection.sql
+  s_ab917b35a97050::t_0a66d0ea9a3d42 1-3
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/ApplicationService.java
+  s_ab917b35a97050::t_5eb8df26726087 108
+  s_ab917b35a97050::t_227f66131c24e5 87
+  s_ab917b35a97050::t_41e529011b47ce 7,111-114
+  s_ab917b35a97050::t_da4914ccd5ef7a 91
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeGraphResponse.java
+  s_ab917b35a97050::t_85407780070400 1-42
+sdk/typescript/package.json
+  s_ab917b35a97050::t_ef99c66bc85b57 1-9
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/AccountSessionService.java
+  s_ab917b35a97050::t_c46631d23036c6 1-25
+docs/open-platform.md
+  s_ab917b35a97050::t_6b9ef685e73e9b 294,303
+  s_ab917b35a97050::t_cda3210e2ec8a9 5-6,9-14,17,35-38,48,68-70,241,254
+  s_ab917b35a97050::t_a9a74086e87ef2 119,157-177,179,206,296-297,302
+  s_ab917b35a97050::t_6a642fd526e97d 73-103
+  s_ab917b35a97050::t_b1f57ca761f372 1-4,15-16,18-34,39-47,49-67,71-72,104-118,120-156,201,204-205,208-240,242-253,255-293
+  s_ab917b35a97050::t_f56431e354497a 180-200,202-203
+  s_ab917b35a97050::t_7c6ad7c799a13e 178
+  s_ab917b35a97050::t_11be1ffed4aea3 7-8
+  s_ab917b35a97050::t_badf4d7dbb6c4f 207,295,298-301
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/TableData.java
+  s_ab917b35a97050::t_2ebe6a45c63f18 1-89,91,94,98-211
+  s_ab917b35a97050::t_06d80db1266d8d 90,92-93,95-97
+knowledge-base/src/main/resources/db/migration/V36__workspace_recycle.sql
+  s_ab917b35a97050::t_81e017724a86d7 1-5,7-31,34-42,44-50
+  s_ab917b35a97050::t_43486cb165976a 6,32-33,43
+knowledge-base/ocr/Dockerfile
+  s_ab917b35a97050::t_ff4577d4fe13fc 1-6
+  s_ab917b35a97050::t_9518df4a96f42a 7
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeSpreadsheetReader.java
+  s_ab917b35a97050::t_09b74eb8e60d85 12,26,37,51-53,55-65,75,151,234
+  s_ab917b35a97050::t_7e291cf91fa157 39,45-49,54,87,107,147,167,174,177,181,186,191-193,202-204,210-233
+  s_ab917b35a97050::t_03b4150c7a5fc6 17,44,50,66,69,71
+  s_ab917b35a97050::t_a9e5b61e7f86a2 235
+frontend-kb/src/components/BatchOperations.tsx
+  s_ab917b35a97050::t_f33136f6a77f1f 156
+  s_ab917b35a97050::t_62cf4bbd1f9ff0 177-178
+  s_ab917b35a97050::t_bc23ee26fbf911 1-155,157-176,179-201
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/ModelDirectory.java
+  s_ab917b35a97050::t_920a6aa64c7ede 26,32-36,63-76
+  s_ab917b35a97050::t_5e9ff6bb18f63b 1-22,24-25,27-31,37-62,77-96
+  s_ab917b35a97050::t_01b7d2caa41602 23
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeBaseServiceImpl.java
+  s_ab917b35a97050::t_a65f41d3f974f1 57,66,70-72,92-99,106-111,119
+frontend-kb/src/components/SearchPlayground.tsx
+  s_ab917b35a97050::t_8b4aea045cf147 59,137-140,156,237-244
+  s_ab917b35a97050::t_6e0bd57aa8b59b 114,116,259
+  s_ab917b35a97050::t_5f95442b5e7c7f 301-304
+  s_ab917b35a97050::t_62191ac6b4b646 250,265
+  s_ab917b35a97050::t_9494c56a3a2e98 56,120,124
+  s_ab917b35a97050::t_4c8ed8effc6da4 10,115,297
+  s_ab917b35a97050::t_470916b4b9c3ff 28-29,63,117-119,121-123,125-126,128-130,132-136,145-154,157-164,166-168,185,187-196,198-207,220-223,225-236,246-249,252-258
+  s_ab917b35a97050::t_ef6be482ce5e9d 14-15,53-55,78,80-83,104,171,173-179,208-219,260-261
+  s_ab917b35a97050::t_bff8faabf2b624 3-5,7-8,12-13,16,18-22,25-26,33,36,39-52,57-58,60-62,66-67,91,93-97,100-103,106-111,127,155,165,262-264,266-296,298-300,305-313,315-325,329-337
+  s_ab917b35a97050::t_5a860ffcfa70a7 37-38,251,314,326-328
+  s_ab917b35a97050::t_9704e801c215eb 2,69-77,79,85-89,141-144,172,180-184
+  s_ab917b35a97050::t_816ab5bb732305 1
+  s_ab917b35a97050::t_aba30243df5d57 245
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/CollaborationLinkEntity.java
+  s_ab917b35a97050::t_256420ae57efd0 1-28
+frontend-kb/src/components/SpreadsheetPreview.tsx
+  s_ab917b35a97050::t_71111bfbeb9aae 5-8,138,141-142
+  s_ab917b35a97050::t_51bf8e08a3fd45 33-34,51,69
+  s_ab917b35a97050::t_d5c5176a9d969f 1-4,9-32,35-50,52-68,70-137,139-140,143-174
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/KnowledgeSourceController.java
+  s_ab917b35a97050::t_b416a58f51a3de 1-2,4-51,53-67,69-85,87-101,103-115,117-131,133-140
+  s_ab917b35a97050::t_ae27d9ff83d641 3,52,68,86,102,116,132
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/RetrievalTuningController.java
+  s_ab917b35a97050::t_0553b8c7840c3d 1-90,92-103
+  s_ab917b35a97050::t_be6330f2ced063 91
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/ProcessingSession.java
+  s_ab917b35a97050::t_54f32272afe73f 1-127
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ProcessingServiceImpl.java
+  s_ab917b35a97050::t_22cadf994cfbd5 1-23,27-42,44-104,111-113,117-229,275-298
+  s_ab917b35a97050::t_dccbed020f9e3d 105-110,114-116
+  s_ab917b35a97050::t_bbc40331bbcd5e 24-26,43,230-274
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/VisualLookupFeatures.java
+  s_ab917b35a97050::t_93dde807a5ee6b 1-76
+frontend-kb/src/components/FileUploadQueue.tsx
+  s_ab917b35a97050::t_9176884279ab8f 140
+  s_ab917b35a97050::t_cd07f895d1eddb 5,64,68,72
+  s_ab917b35a97050::t_31d657c602e094 6,115-117,141-143
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/WorkspaceReport.java
+  s_ab917b35a97050::t_756830fa120000 1-22,25-30
+  s_ab917b35a97050::t_91055a80e84e13 23-24
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/controller/AuthHttpTest.java
+  s_ab917b35a97050::t_3858d50272ca16 679,811,2260,2262,3034-3085,3087-3090,3094-3128,3140-3162,3170
+  s_ab917b35a97050::t_d2dac3792aa1a0 1470-1472,1481,1492,2964-2965,3163-3169
+  s_ab917b35a97050::t_960b091a6129e2 2078-2088,2144-2154,2245-2246,2248-2255
+  s_ab917b35a97050::t_cfb47d971540f6 2507-2517,2520-2537,2570,2583-2614,2620-2623,2654-2655
+  s_ab917b35a97050::t_96540f022eb1fb 846,946,1590,1651,1658,1728,2796-2797,2800-2809
+  s_ab917b35a97050::t_3800f5152f11e0 2615-2619,2626-2630,2640-2643
+  s_ab917b35a97050::t_03c6009f03ed82 3086,3091-3093
+  s_ab917b35a97050::t_ac47310a8b325e 139,2185,2211,2225
+  s_ab917b35a97050::t_986bef14c5f587 2673-2675
+  s_ab917b35a97050::t_9df280b04e30de 1926-1927,2715-2723
+  s_ab917b35a97050::t_c004f78f48caea 1928-1930
+  s_ab917b35a97050::t_91ac4e1c1120b8 680-691,693-710,712-720,742,1842
+  s_ab917b35a97050::t_f72bfebc17acc8 2372-2423,2444-2454
+  s_ab917b35a97050::t_adaefbc50ce373 1375-1376,2886,2913-2963
+  s_ab917b35a97050::t_9499249ca75d7d 2155-2160,2162-2181,2234-2244
+  s_ab917b35a97050::t_6bbd2d5b9a3d0e 137-138,1978,2054-2077,2089-2143,2161,2182-2184,2188-2210,2212-2224,2226-2233,2256-2259
+  s_ab917b35a97050::t_9be98e1864ea33 2518-2519,2538-2569,2571-2582,2624-2625,2631-2639,2644-2653
+  s_ab917b35a97050::t_677ec359084493 2668-2670
+  s_ab917b35a97050::t_62077da5e3f4e3 2424-2443
+  s_ab917b35a97050::t_2794d9bd1675ab 3234-3236,3240-3248
+  s_ab917b35a97050::t_57134327e62f5c 168-171
+  s_ab917b35a97050::t_6661acb547b2f7 2330-2331,2335-2338
+  s_ab917b35a97050::t_8fae970581c5df 692,711,2340-2368
+  s_ab917b35a97050::t_78930a152defa6 115-116,2263-2329,2332-2334,2339,2369-2371,2455-2506,2661,2671-2672
+  s_ab917b35a97050::t_cb9b60d3e263de 898-900,1840-1841
+  s_ab917b35a97050::t_c0db87cbfdbe89 1934-1950
+  s_ab917b35a97050::t_6221a5350a5073 3129-3139
+  s_ab917b35a97050::t_02ac13ca4560e7 812-845,847-884
+  s_ab917b35a97050::t_4b3c79ce8453ab 85
+  s_ab917b35a97050::t_59d1ba8a1f8280 1979-2053
+  s_ab917b35a97050::t_2b8069353a895d 2887-2912
+  s_ab917b35a97050::t_8700bfc0aeeb42 13-14,42,2186-2187,2247
+  s_ab917b35a97050::t_b5234a0cd634f2 2966-3033
+  s_ab917b35a97050::t_82ea241e5ecb6b 2261
+  s_ab917b35a97050::t_da1bdc5a366058 3171
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeSearchMatch.java
+  s_ab917b35a97050::t_58758e19ba2668 6-7,25-27,39,53-55,61,102-133,141,144-151
+  s_ab917b35a97050::t_732751c4651d35 28-31,56-60,62-101,134-140,142-143
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/source/SourceReader.java
+  s_ab917b35a97050::t_63e04d5bce8295 58,60
+  s_ab917b35a97050::t_be4bfa3df73598 1-57,59,61-123,127-169,172-175,179-310
+  s_ab917b35a97050::t_f602a7202dfe8d 124-126,170-171,176-178
+knowledge-base/src/main/resources/db/migration/V21__rebuild_claim_attempts.sql
+  s_ab917b35a97050::t_6de43c2c68ea29 1-2
+framework/framework-quota/src/main/java/com/serliunx/langchain/framework/quota/PostgresQuotaLedger.java
+  s_ab917b35a97050::t_2dff0ebacc759c 1-60
+frontend-kb/src/components/LibraryPublishing.tsx
+  s_ab917b35a97050::t_da01e01907fdba 1,4-85,87-153,155,168-169,175
+  s_ab917b35a97050::t_6c4fc042b8763f 2-3,159
+  s_ab917b35a97050::t_40470ab267380f 86
+  s_ab917b35a97050::t_61553fe5082dfb 157-158,160-163,165-167,174
+  s_ab917b35a97050::t_f1b9aee08ca8cc 164
+  s_ab917b35a97050::t_8d30bdeed5c67d 154,172
+  s_ab917b35a97050::t_024c84a9eebef5 156,170-171,173
+frontend-kb/src/components/ApplicationPages.css
+  s_ab917b35a97050::t_86f1d573468824 346,560-627
+  s_f823aea5f80980::t_ce681ac76d9c6d 628
+knowledge-base/ocr/README.md
+  s_ab917b35a97050::t_b8ea868f276627 1-40
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeSearchScoringModel.java
+  s_ab917b35a97050::t_c18889331cf396 4,43,45-48,92,95-97,101,103,109-113,115-118,121-122
+  s_ab917b35a97050::t_ec7edd2d064638 3,6-8,16,38-42,44,49-67,78-91,93-94,98-100,102,104-108,114,119-120,123-124,126
+  s_ab917b35a97050::t_bd656a53548471 5
+  s_ab917b35a97050::t_14382ff8dc4c77 20,22
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/OfficePreviewServiceImpl.java
+  s_ab917b35a97050::t_f7fc707878dc5f 9,20,39,41,54,69
+  s_ab917b35a97050::t_443e3963c1e623 1-8,10-19,21-38,40,42-45,48-51,55-56,58-60,62-68,70-76
+  s_ab917b35a97050::t_7c4ddd0152732f 46-47,52-53,57,61
+frontend-kb/src/components/MarkdownPreview.tsx
+  s_ab917b35a97050::t_5fe3bb25c81604 2-4,6-12
+  s_ab917b35a97050::t_35e5f088fe20c8 1,5,13
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeHybridRetriever.java
+  s_ab917b35a97050::t_14382ff8dc4c77 11,17,31
+  s_ab917b35a97050::t_a6ebd7bb802d41 217
+  s_ab917b35a97050::t_901d7be9674e95 14-16,64-71,106-108,117-123,128-129,133-143,146,157,162-164,205,213-214,230,241-242,257-268,271-282,309-310,317-319,324,330-332
+  s_ab917b35a97050::t_4ff00064b714a7 3,10,40,42,82-83,85-86,97,105,111-112,244-245,247-251,253-256,283-284,286-291,295-297,303-305,308,314,316,322-323,325,327-328,336,340-342,344-346,348,352-354
+  s_ab917b35a97050::t_d6279e5ee32698 4-8,62-63,72,98,104,115-116,124,126-127,130-132,144-145,147,150-153,159-161,165-204,206-212,215-216,218-229,231-240,243,246,285,300,337-339,343,347,349-351,355
+  s_ab917b35a97050::t_2fbb1abbf86749 38
+  s_ab917b35a97050::t_6aefc120023d6f 269-270
+  s_ab917b35a97050::t_2b4fd174d901ab 252
+  s_ab917b35a97050::t_85d34d0fe04c50 356
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeSearchFilters.java
+  s_ab917b35a97050::t_2ad2aa3e831424 54
+  s_ab917b35a97050::t_14382ff8dc4c77 9
+  s_ab917b35a97050::t_0f6f0e47f9b24a 1-8,10,13-14,16-29,32,63-79,81-86,91-103
+  s_ab917b35a97050::t_8c27f2964ea746 11-12,30-31,33-53,55-61,89-90
+  s_ab917b35a97050::t_a8ce2d4ae25e76 15,80,87-88
+  s_ab917b35a97050::t_c3fbcba98ff513 62
+knowledge-base/src/main/resources/db/migration/V41__work_item_priority.sql
+  s_ab917b35a97050::t_49638634db2f5b 1-13
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/config/AdministratorBootstrap.java
+  s_ab917b35a97050::t_300173c1e1f2a7 1-47
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/OpenLibraryService.java
+  s_ab917b35a97050::t_f06f47100aca3a 1-25
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/ApplicationUpdateRequest.java
+  s_ab917b35a97050::t_41e529011b47ce 20
+  s_ab917b35a97050::t_6f5568c0739dbb 19
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/KnowledgeSearchLabController.java
+  s_ab917b35a97050::t_2fbb1abbf86749 15-16
+  s_ab917b35a97050::t_91d4f1c7996627 1-2,4-8,10-14,17-42,49-63,65-79,81-93,95-108,110-112,117-128,130-146,148-156
+  s_ab917b35a97050::t_bd656a53548471 9
+  s_ab917b35a97050::t_b48ff174e5bebd 43-48,113-116
+  s_ab917b35a97050::t_ae27d9ff83d641 3,64,80,94,109,129,147
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ModelRuntime.java
+  s_ab917b35a97050::t_695718ee94687b 1-42,45-49,51-60,63-103,106-133
+  s_ab917b35a97050::t_1d6492d6dbec8d 43-44,50,61-62,104-105
+sdk/java/Example.java
+  s_ab917b35a97050::t_e76ae092c32da7 1-32
+frontend-kb/src/components/PublicSite.tsx
+  s_ab917b35a97050::t_6c4fc042b8763f 2,6,28
+  s_ab917b35a97050::t_f86c2eeb030663 32
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/ApplicationWebhook.java
+  s_ab917b35a97050::t_d2cfd0b901532e 1-48
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/SpreadsheetResult.java
+  s_ab917b35a97050::t_229f34df382948 1-30
+.gitignore
+  s_ab917b35a97050::t_2ec8a8da7dbf48 7-8
+frontend-kb/src/components/PolicyEditors.tsx
+  s_ab917b35a97050::t_efc9b20a3516f4 177,192,195
+  s_ab917b35a97050::t_7da65786a769bb 1-83,86-87,89-91,93-94,96-176,178,181-191,193-194,196-199
+  s_ab917b35a97050::t_7a85898db09d0d 84-85,88,92,95,179-180
+framework/pom.xml
+  s_ab917b35a97050::t_4edd25d7d7439e 22
+  s_ab917b35a97050::t_de060967be2e03 23-24
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/service/ResourceUsageTest.java
+  s_ab917b35a97050::t_a67540f0597b43 37
+  s_ab917b35a97050::t_f871497c405a6f 34-36
+  s_ab917b35a97050::t_7d7f8b72ae74db 38-40
+  s_a59aa6f2f32ac3::t_e7f49019287701 1-33,41-247
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/AdministrationServiceImpl.java
+  s_ab917b35a97050::t_e2f018b9369ece 1-337
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeModelServiceImpl.java
+  s_ab917b35a97050::t_1c338ddb91a060 281
+  s_ab917b35a97050::t_ae609692f22fca 322-323
+  s_ab917b35a97050::t_367c74116ec352 106-107
+  s_ab917b35a97050::t_627483f86ca55a 1-105,108-143,146-159,161-162,165-266,268-280,282-321,324-379
+  s_ab917b35a97050::t_f0635e31c59c3f 144-145,160,163-164
+  s_ab917b35a97050::t_dc0000b6a06700 267
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/index/KnowledgeDocumentInputTest.java
+  s_ab917b35a97050::t_64be4b6e503077 1-66
+docs/models.md
+  s_ab917b35a97050::t_819190bbd9c195 21,39,45,69
+  s_ab917b35a97050::t_7e109cd2ed43d4 1-20,22-38,40-44,46-68
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/KnowledgeModelController.java
+  s_ab917b35a97050::t_dacdd8572f541c 31,43,51,59,68,76,84
+  s_ab917b35a97050::t_01be817f8ce38c 1-30,32-42,44-50,52-58,60-67,69-75,77-83,85-120
+frontend-kb/src/components/Dialogs.tsx
+  s_ab917b35a97050::t_cef1c976ef6088 10,283,302-303,317-322
+  s_ab917b35a97050::t_bb3a7bc53e97a5 8,338-340
+  s_ab917b35a97050::t_6c4fc042b8763f 3-4,113
+  s_ab917b35a97050::t_fab9f5db3a72ef 9,270-271,313,323
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeDocumentChunkServiceImpl.java
+  s_ab917b35a97050::t_b50150630535c0 56
+  s_ab917b35a97050::t_f57aba0b121bb4 68
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/KnowledgeFileVersionMapper.java
+  s_ab917b35a97050::t_f9f307c9d476be 1-15
+knowledge-base/src/main/resources/db/migration/V33__document_processing.sql
+  s_ab917b35a97050::t_a77c684371eab7 1-39
+frontend-kb/src/components/ApplicationControls.tsx
+  s_ab917b35a97050::t_d74025f91685af 1-241
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/KnowledgeBaseController.java
+  s_ab917b35a97050::t_7d54df6d196a07 87-92
+  s_ab917b35a97050::t_ae27d9ff83d641 3,73,106,135,150,171,195
+  s_ab917b35a97050::t_aa66fbb23e57ee 15,59,61,63,84-86
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/WorkspaceReportController.java
+  s_ab917b35a97050::t_91055a80e84e13 37,39-45
+  s_ab917b35a97050::t_ae27d9ff83d641 3,38,47,56
+  s_ab917b35a97050::t_a2b110d150d7be 1-2,4-29,31-36,46,48-55,57-66
+  s_ab917b35a97050::t_eca60af189d587 30
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/storage/KnowledgeDocumentStorage.java
+  s_ab917b35a97050::t_f86e93407138bb 207-260
+  s_ab917b35a97050::t_33bbcdd0f8963a 188-189,316-323
+  s_ab917b35a97050::t_56a140ef0b1d5a 190-195,312-314
+framework/framework-security/src/main/java/com/serliunx/langchain/framework/security/session/SessionContext.java
+  s_ab917b35a97050::t_3f4d1831b27036 29-37
+frontend-kb/src/App.tsx
+  s_ab917b35a97050::t_a912042460cb81 31-39,262,278,579,681
+  s_ab917b35a97050::t_093bea1741954b 670,672-675
+  s_ab917b35a97050::t_9c1fe42253ec3d 692
+  s_ab917b35a97050::t_966e22449cf4a7 15-17,20,55,79,223,335,341,362,384-387,390,421,451-458,613-618,640,645-646,676,854
+  s_ab917b35a97050::t_6c4fc042b8763f 23-24,271,540
+  s_ab917b35a97050::t_ebc81ef2c4b1e4 9-11,50-51,53-54,76-77,84,89,103,276,563,585-588,753
+  s_ab917b35a97050::t_2388e376b4fdd4 41,330,595-598
+  s_ab917b35a97050::t_3a059c8e17e03a 1,6,12-14,40,62-69,71,82,85-88,90-98,101-102,104-105,195-198,215,274,284,292-322,324-329,331,333,355,366,381,392,416
+  s_ab917b35a97050::t_b765a0e05e743f 26,181-183,222,245-247
+  s_ab917b35a97050::t_500e0340deaa53 100
+  s_ab917b35a97050::t_6d7d943c69949b 3,8,42,52,83,99,347-348,396-400,403,476-477,482,524,559-560,578,584,605,612,619-622,627-628,682,687
+  s_ab917b35a97050::t_0a7f2eceada738 499-500,506,512,519,525-534,538,542-544,556,561-562,571-572,580-583,589-591,606-607,610-611,632,634,659-664,680,685-686,702,769,777
+  s_ab917b35a97050::t_94787b8e4ebfba 201,671,800-821,836-838,841
+  s_ab917b35a97050::t_70e08f55c3c5c9 669
+  s_ab917b35a97050::t_4875e82b8ca9e4 199-200,202,216,564
+knowledge-base/src/main/resources/db/migration/V31__remove_knowledge_agent.sql
+  s_ab917b35a97050::t_cbe5de86ef7c52 1-26
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeSearchServiceImpl.java
+  s_ab917b35a97050::t_773c68fa0fbdbf 263
+  s_ab917b35a97050::t_04c3230e6a9395 175-176,186-192,194-195,257
+  s_ab917b35a97050::t_5b45afe3fbd506 198-210,213-216,218,221,224-225,231-234,236
+  s_ab917b35a97050::t_eb402570d0f8ad 142-146
+  s_ab917b35a97050::t_07d6db2bd9529b 74-75,264,267
+  s_ab917b35a97050::t_4421b5a74a0926 58,73,91,272-273,278-282
+  s_ab917b35a97050::t_f3aa1ae903f59e 276,323-324,331
+  s_ab917b35a97050::t_9869da68961fb4 6-7,10-11,36,49,57,59,71-72,80,90,92,109-141,147-152,154-173,212,238,274-275,287-288,308,310-311,315,322,325-330
+  s_ab917b35a97050::t_b3d325e90d715a 347
+  s_ab917b35a97050::t_21f98d4d9e4f8d 17,78,240-245,250-253,268-269,286,289-290,299-302,352
+  s_ab917b35a97050::t_0a92af845b8792 153
+  s_ab917b35a97050::t_14382ff8dc4c77 18,22,25-27,30-31
+  s_ab917b35a97050::t_37c5bbdacae424 8,174,177-185,193,196-197,217,219-220,222-223,226-230,247-248,258,265-266
+  s_ab917b35a97050::t_0d49e5c18a9d8d 60-61,81-84,249,254
+AGENTS.md
+  s_ab917b35a97050::t_a1121383c72e44 10-11,58-64
+  s_ab917b35a97050::t_39ef02c1370270 12,92,95,97
+  s_ab917b35a97050::t_0c6a4f31c63204 85-91,98
+  s_ab917b35a97050::t_9a2efd01448ee6 99-102
+  s_ab917b35a97050::t_fdded96948e248 14-15,93-94,96
+  s_ab917b35a97050::t_4806c9ef53bb63 65
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/AdministrationService.java
+  s_ab917b35a97050::t_caec9ffa578240 1-63
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/ApplicationControls.java
+  s_ab917b35a97050::t_98d56018299a66 1-88
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/SpreadsheetQuery.java
+  s_ab917b35a97050::t_71111bfbeb9aae 18,20,25,27-29,33
+  s_ab917b35a97050::t_229f34df382948 1-17,19,21-24,26,30-32,34-35
+knowledge-base/src/main/resources/db/migration/V27__knowledge_insight_permissions.sql
+  s_ab917b35a97050::t_aa94fa2982a923 1-9
+knowledge-base/src/main/resources/db/migration/V35__publication_and_dispatch.sql
+  s_ab917b35a97050::t_1c75a5c61b595b 1-84
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/WorkloadService.java
+  s_ab917b35a97050::t_07d6db2bd9529b 16-28
+  s_ab917b35a97050::t_dc55b25c36eebf 1-15,29-46
+docs/knowledge-workflows.md
+  s_ab917b35a97050::t_9d30a11b1b405f 47-48
+  s_ab917b35a97050::t_a96e7015b1c9b3 2-46,49-52,55-56,58-59
+  s_ab917b35a97050::t_9436f495bb9070 1,53-54,57
+frontend-kb/src/components/ModelsPanel.css
+  s_ab917b35a97050::t_c4459a574457d0 35-36
+  s_ab917b35a97050::t_31e5656ccf02d7 1-34,37-39
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeSearchStrategy.java
+  s_ab917b35a97050::t_d551c2639c0dfc 1-25,28-31,34-111
+  s_ab917b35a97050::t_e1be0728704f80 26-27,32-33
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/metrics/KnowledgeSearchActivityRecorderTest.java
+  s_ab917b35a97050::t_fd18db324c3703 1-32
+knowledge-base/src/main/resources/db/migration/V32__retrieval_tuning.sql
+  s_ab917b35a97050::t_bd69b236877996 37-38,40-44,46-47
+  s_ab917b35a97050::t_9b46d26cd4dea9 39,45
+  s_ab917b35a97050::t_5320662ea2844d 1-36
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/KnowledgeDocumentEntity.java
+  s_ab917b35a97050::t_8fc8708115c651 28,34
+  s_ab917b35a97050::t_f373d3ade100eb 35
+  s_ab917b35a97050::t_734d628d4fbe8d 41
+  s_ab917b35a97050::t_02885c95606025 29-33
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/ResourceUsageService.java
+  s_ab917b35a97050::t_19fc7762c99206 1-31
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/Collaboration.java
+  s_ab917b35a97050::t_b29c0e5d04ce17 1-16,18-25,27-30,32-38,40-45,47-53,55-59,61-68,70-77,79-84,86-93,95-99,101-104,106-110,112-120,122-126,128-139,141-146,148-157,159-163,165-168,170-177,179-184,186-189,191-199,201-209
+  s_ab917b35a97050::t_077ea00819a5ae 17,26,31,39,46,54,60,69,78,85,94,100,105,111,121,127,140,147,158,164,169,178,185,190,200
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/ProcessingController.java
+  s_ab917b35a97050::t_97fad87a1356d3 1-142
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/KnowledgeInsightController.java
+  s_ab917b35a97050::t_7f56c09d8607be 48-51,79-83,93-96
+  s_ab917b35a97050::t_961333bbad66f5 1-47,52-78,84-92,97-110
+frontend-kb/src/components/PdfPreview.tsx
+  s_ab917b35a97050::t_972059eba86e27 16,18,31-33
+  s_ab917b35a97050::t_488d0802799273 29
+  s_ab917b35a97050::t_7d41321aa5b484 9-14
+  s_ab917b35a97050::t_7fb3ac49be3919 17,34
+  s_ab917b35a97050::t_5fe3bb25c81604 1-8,15,19-28,30,35-37
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeOfficeArchive.java
+  s_ab917b35a97050::t_2a733f9c026b70 6-7,24,28
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/LibraryVersions.java
+  s_ab917b35a97050::t_d9730ea4d84909 1-52
+frontend-kb/vite.config.ts
+  s_ab917b35a97050::t_7d41321aa5b484 3,11-18
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/KnowledgeDocumentChunkEntity.java
+  s_ab917b35a97050::t_541de08ef2928d 36
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/ApplicationMapper.java
+  s_ab917b35a97050::t_41e529011b47ce 34,65-66,68-69,82,95,108-109,112-134
+  s_ab917b35a97050::t_5eb8df26726087 62,105
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/CollaborationService.java
+  s_ab917b35a97050::t_45d57274b20bb8 1-59
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/index/SearchInterventionTest.java
+  s_ab917b35a97050::t_5ea2a56383620e 1-75
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeInsightService.java
+  s_ab917b35a97050::t_6e82fa761e0943 1-34
+frontend-kb/package-lock.json
+  s_ab917b35a97050::t_c20568d0a05728 13-16,24-25,805-1054,1471-1479,1484-1516,1548-1559,1581-1617,1631-1656,1712-1805,1836-1873,1930-1957,1976-1988,2014-2184,2217-3100,3102-3104,3107-3126,3129-3160,3196-3255,3305-3314,3336-3391,3402-3493,3566-3604,3622-3654,3676-3762,3794-3821,3897-3928,3935-3944
+frontend-kb/src/components/OperationsPanel.tsx
+  s_ab917b35a97050::t_55782bff1a478f 1-96
+frontend-kb/src/styles.css
+  s_ab917b35a97050::t_41d90c7b73678b 23-35,49
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/KnowledgeBaseApplication.java
+  s_ab917b35a97050::t_b0bf5ad6b84ea4 19-21
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/ApplicationEntity.java
+  s_ab917b35a97050::t_b2c3b997b6bcd6 35-38
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/ApplicationGrantEntity.java
+  s_ab917b35a97050::t_b9f04a915a353b 27
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ArchiveImport.java
+  s_ab917b35a97050::t_5d0c11b5de6e54 1-86
+knowledge-base/src/main/resources/application.yml
+  s_ab917b35a97050::t_3903b59528f8bc 26-28,47-53
+knowledge-base/src/main/resources/mcp/knowledge-tools.json
+  s_f823aea5f80980::t_0233e1d3d9d320 1-151
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/service/impl/InsightAnalysisTest.java
+  s_ab917b35a97050::t_50d0e76cb47689 1-65
+sdk/tests/knowledge_smoke.py
+  s_ab917b35a97050::t_61ca5883214180 1-27
+framework/framework-permission/src/main/java/com/serliunx/langchain/framework/permission/PermissionChecker.java
+  s_a59aa6f2f32ac3::t_298dc89eee4492 1-16
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/CollaborationTeamEntity.java
+  s_21e6bb5eb58230::t_4b0cefc5e83736 1-24
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/CollaborationTeamMapper.java
+  s_21e6bb5eb58230::t_031150a78b49cc 1-15
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/CollaborationCode.java
+  s_21e6bb5eb58230::t_2690daaed2fe66 1-40
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/CollaborationQueries.java
+  s_21e6bb5eb58230::t_69070d5acd1da0 1-103
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeOperationsServiceImpl.java
+  s_cf65456753117e::t_9163e929c0caa6 1-167
+sdk/tests/KnowledgeSdkSmoke.java
+  s_27429d8e2420d9::t_805b7143bdde56 1-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "512e087b89d1fd22257900feb0d1c1122b9ee272",
+  "prompts": {},
+  "sessions": {
+    "s_21e6bb5eb58230": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b0df-8de6-7da1-85eb-562f32d7ce82",
+        "model": "unknown"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    },
+    "s_27429d8e2420d9": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b107-aede-7b61-a886-177c81eb270a",
+        "model": "unknown"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    },
+    "s_2a17a45de14300": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b0df-64ca-7533-aa28-1cb8b2ac715f",
+        "model": "unknown"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    },
+    "s_4429ce17527bc5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b116-7cee-73e2-a399-8bbf1449d68b",
+        "model": "unknown"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    },
+    "s_a59aa6f2f32ac3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b04b-8f76-7be3-a2e5-775e82e000a1",
+        "model": "unknown"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    },
+    "s_ab917b35a97050": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a725-9481-7343-b236-10d9f1d7fce5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    },
+    "s_cf65456753117e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b116-44f8-7ae0-b787-cb95d7c844fc",
+        "model": "unknown"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    },
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}
