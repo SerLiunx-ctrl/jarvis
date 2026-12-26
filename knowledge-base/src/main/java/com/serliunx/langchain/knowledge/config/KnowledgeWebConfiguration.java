@@ -49,6 +49,8 @@ class KnowledgeWebConfiguration {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(loginAndRegistration).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/libraries").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/public/library-content").permitAll()
                         .requestMatchers(HttpMethod.GET, "/swagger-ui.html", "/swagger-ui/**",
                                 "/swagger-ui-zh-cn.js", "/v3/api-docs", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
                         .anyRequest().authenticated())

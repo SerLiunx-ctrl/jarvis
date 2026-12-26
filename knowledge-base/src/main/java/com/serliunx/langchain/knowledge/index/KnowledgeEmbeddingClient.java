@@ -2,6 +2,10 @@ package com.serliunx.langchain.knowledge.index;
 
 import com.serliunx.langchain.knowledge.index.KnowledgeDocumentIndexRepository.EmbeddingProfile;
 import com.serliunx.langchain.knowledge.index.KnowledgeEmbeddingProperties.Provider;
+import com.serliunx.langchain.knowledge.service.KnowledgeModelService;
+import com.serliunx.langchain.framework.model.ModelClient.Endpoint;
+import java.time.Duration;
+import java.util.concurrent.ConcurrentHashMap;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;
 import dev.langchain4j.http.client.jdk.JdkHttpClient;
@@ -10,6 +14,7 @@ import dev.langchain4j.model.ollama.OllamaEmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
 import jakarta.annotation.PreDestroy;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
@@ -32,20 +37,34 @@ public final class KnowledgeEmbeddingClient {
     private final KnowledgeEmbeddingProperties properties;
     private final ObjectMapper mapper;
     private final JdkHttpClient client;
+    private final KnowledgeModelService models;
+    private final Map<Duration,JdkHttpClient> clients = new ConcurrentHashMap<>();
 
     KnowledgeEmbeddingClient(KnowledgeEmbeddingProperties properties, ObjectMapper mapper) {
+        this(properties, mapper, null);
+    }
+
+    @Autowired
+    KnowledgeEmbeddingClient(KnowledgeEmbeddingProperties properties, ObjectMapper mapper,
+                             KnowledgeModelService models) {
+        this.models = models;
         this.properties = properties;
         this.mapper = mapper;
-        this.client = JdkHttpClient.builder()
+        this.client = transportClient(properties.readTimeout());
+    }
+
+    private JdkHttpClient transportClient(Duration timeout) {
+        return JdkHttpClient.builder()
                 .httpClientBuilder(HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER))
                 .connectTimeout(properties.connectTimeout())
-                .readTimeout(properties.readTimeout())
+                .readTimeout(timeout)
                 .build();
     }
 
     @PreDestroy
     void close() throws IOException {
         client.close();
+        for (var value : clients.values()) value.close();
     }
 
     /**
@@ -98,6 +117,14 @@ public final class KnowledgeEmbeddingClient {
      * @throws KnowledgeEmbeddingException 参数无效、服务请求失败或返回的向量不符合配置时抛出
      */
     public List<float[]> embed(EmbeddingProfile profile, List<String> texts) {
+        return managed(profile,texts,false);
+    }
+
+    float[] question(EmbeddingProfile profile, String input) {
+        return managed(profile,List.of(input),true).getFirst();
+    }
+
+    private List<float[]> managed(EmbeddingProfile profile,List<String> texts,boolean query) {
         if (texts == null || texts.stream().anyMatch(text -> text == null || text.isBlank())) {
             throw new KnowledgeEmbeddingException("生成向量的输入文本不能为空", false);
         }
@@ -105,13 +132,22 @@ public final class KnowledgeEmbeddingClient {
             return List.of();
         }
         Provider provider = resolveProvider(profile);
-        String baseUrl = sdkBaseUrl(provider, properties.baseUrlFor(provider));
+        if (models == null) return request(profile,texts,provider,null);
+        return models.embedding(profile.provider(),profile.model(),profile.dimensions(),query,texts,
+                server -> request(profile,texts,provider,server));
+    }
+
+    private List<float[]> request(EmbeddingProfile profile, List<String> texts, Provider provider, Endpoint server) {
+        String baseUrl = sdkBaseUrl(provider, server==null ? properties.baseUrlFor(provider) : URI.create(server.url()));
+        String token = server==null ? properties.apiKeyFor(provider) : server.key();
+        Duration timeout = server==null ? properties.readTimeout() : Duration.ofSeconds(server.timeout());
+        var http = timeout.equals(properties.readTimeout()) ? client : clients.computeIfAbsent(timeout,this::transportClient);
         URI endpoint = URI.create(baseUrl + (provider == Provider.OLLAMA ? "/api/embed" : "/embeddings"));
         try {
             var input = texts.stream().map(TextSegment::from).toList();
-            var transport = new KnowledgeEmbeddingTransport(client, mapper, provider, endpoint,
-                    input.size(), profile.dimensions(), properties.connectTimeout(), properties.readTimeout());
-            EmbeddingModel embeddingModel = buildModel(profile, provider, baseUrl, transport, input.size());
+            var transport = new KnowledgeEmbeddingTransport(http, mapper, provider, endpoint,
+                    input.size(), profile.dimensions(), properties.connectTimeout(), timeout);
+            EmbeddingModel embeddingModel = buildModel(profile, provider, baseUrl, transport, input.size(), token);
             List<Embedding> embeddings = embeddingModel.embedAll(input).content();
             if (embeddings.size() != input.size()) {
                 throw new KnowledgeEmbeddingException("向量模型返回的向量数量与请求不符", false);
@@ -128,8 +164,7 @@ public final class KnowledgeEmbeddingClient {
     }
 
     private EmbeddingModel buildModel(EmbeddingProfile profile, Provider provider, String baseUrl,
-                                      KnowledgeEmbeddingTransport transport, int batchSize) {
-        String apiKey = properties.apiKeyFor(provider);
+                                      KnowledgeEmbeddingTransport transport, int batchSize, String apiKey) {
         boolean hasKey = apiKey != null && !apiKey.isBlank();
         return switch (provider) {
             case OLLAMA -> OllamaEmbeddingModel.builder()

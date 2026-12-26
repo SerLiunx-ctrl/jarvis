@@ -1,0 +1,9 @@
+{
+  "name": "jarvis-knowledge-client",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./jarvis.ts",
+  "engines": { "node": ">=22.12" },
+  "scripts": { "example": "node --experimental-strip-types example.ts" }
+}

@@ -65,7 +65,7 @@ function SearchMetricsTrend({ data }: { data: SearchMetricsResponse }) {
         const label = `${dates.format(new Date(point.start))} · ${metricValue(measure, amount)}`
         return <button key={point.start} type="button" aria-label={label} title={label}
           aria-pressed={selected?.start === point.start} onClick={() => setSelectedStart(point.start)}>
-          <span data-empty={!amount} style={{ height: `${(amount ?? 0) / maximum * 100}%` }} />
+          <span data-empty={amount===null} data-zero={amount===0} style={{ height: `${(amount ?? 0) / maximum * 100}%` }} />
         </button>
       })}
     </div>

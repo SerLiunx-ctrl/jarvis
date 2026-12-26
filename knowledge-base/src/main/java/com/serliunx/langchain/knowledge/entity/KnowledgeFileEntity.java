@@ -20,7 +20,7 @@ import java.util.UUID;
 @TableName("knowledge_file")
 public class KnowledgeFileEntity {
 
-    @TableId(type = IdType.AUTO)
+    @TableId(type = IdType.INPUT)
     private UUID id;
 
     private UUID ownerAccountId;
@@ -29,6 +29,17 @@ public class KnowledgeFileEntity {
     private long sizeBytes;
     private String storageBucket;
     private UUID legacyKnowledgeBaseId;
+    private UUID objectId;
+    private Integer currentVersion;
+    private String folder;
+    private String tagList;
+    private String sha256;
+
+    /** 返回对应当前版本的存储对象标识，兼容旧文件。 */
+    public UUID storageId() {
+        return objectId == null ? id : objectId;
+    }
+
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
 }

@@ -70,6 +70,7 @@ public interface KnowledgeFileMapper extends BaseMapper<KnowledgeFileEntity> {
             JOIN knowledge_base kb ON kb.id = document.knowledge_base_id
             JOIN knowledge_file file ON file.id = document.file_id AND file.owner_account_id = kb.owner_account_id
             WHERE document.knowledge_base_id = #{knowledgeBaseId} AND document.id = #{documentId}
+              AND document.review_state IN ('PUBLISHED','APPROVED') AND file.current_version=document.source_version
             """)
     KnowledgeFileEntity selectIndexSource(@Param("knowledgeBaseId") UUID knowledgeBaseId,
                                           @Param("documentId") UUID documentId);

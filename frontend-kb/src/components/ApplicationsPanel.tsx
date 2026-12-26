@@ -1,7 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { AppWindow, CalendarDays, Check, ChevronLeft, ChevronRight, CircleAlert, Copy, KeyRound, LibraryBig, LoaderCircle, Pencil, Plus, Trash2 } from 'lucide-react'
 import { api, ApiError, type ApplicationCredentialResponse, type ApplicationResponse, type KnowledgeBaseResponse, type PageResult } from '../api'
+import { applicationApi, permissionLabels, type ApplicationPolicy, type Permission } from '../applicationApi'
+import { ApplicationControls } from './ApplicationControls'
+import { ApplicationCalls } from './ApplicationCalls'
+import { ApplicationWebhookDialog } from './ApplicationWebhookDialog'
 import { Modal } from './Dialogs'
+import { quotaValue, useAccount, useCan } from '../access'
 import './ApplicationPages.css'
 
 const PAGE_SIZE = 12
@@ -10,7 +15,7 @@ const MAX_APPLICATION_NAME_LENGTH = 100
 
 type ApplicationDialog = { type: 'create' }
   | { type: 'edit'; appId: string; fromLink?: boolean }
-  | { type: 'rotate' | 'delete'; application: ApplicationResponse }
+  | { type: 'rotate' | 'delete' | 'calls' | 'webhook' | 'controls'; application: ApplicationResponse }
   | { type: 'credential'; credential: ApplicationCredentialResponse }
 
 const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })
@@ -81,6 +86,9 @@ export function ApplicationsPanel({ token, notify, focusAppId, onFocusAppClose }
 }) {
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
+  const can = useCan()
+  const account = useAccount()
+  const noOpenApi = !account.permissions.some(code => code.startsWith('open:'))
   const [result, setResult] = useState<PageResult<ApplicationResponse> | null>(null)
   const [listPending, setListPending] = useState(true)
   const [listError, setListError] = useState('')
@@ -146,12 +154,14 @@ export function ApplicationsPanel({ token, notify, focusAppId, onFocusAppClose }
       <header className="integration-heading">
         <div>
           <h1>应用管理</h1>
-          <p>为外部应用签发凭据，并管理知识库读写授权。</p>
+          <p>为应用签发凭据，按知识库分配权限，管理调用额度与事件订阅。</p>
         </div>
-        <button type="button" className="button primary" onClick={() => setDialog({ type: 'create' })}>
+        <button type="button" className="button primary" disabled={noOpenApi || account.limits.applications === 0} onClick={() => setDialog({ type: 'create' })}>
           <Plus size={17} aria-hidden="true" />新建应用
         </button>
       </header>
+      {noOpenApi && <p className="iam-warning">当前账号未开通开放接口，请联系管理员分配权限。已有应用也受此限制。</p>}
+      {!noOpenApi && account.limits.applications === 0 && <p className="iam-warning">当前账号的应用配额为 0，无法新建应用。</p>}
 
       {actionError && <p className="integration-error" role="alert"><CircleAlert size={17} aria-hidden="true" />{actionError}</p>}
 
@@ -189,6 +199,12 @@ export function ApplicationsPanel({ token, notify, focusAppId, onFocusAppClose }
                     onClick={() => setDialog({ type: 'edit', appId: application.appId })}><Pencil size={14} aria-hidden="true" />编辑</button>
                   <button type="button" className="text-button" disabled={mutatingId !== null}
                     onClick={() => void toggleApplication(application)}>{application.enabled ? '停用' : '启用'}</button>
+                  <button type="button" className="text-button" disabled={mutatingId !== null}
+                    onClick={() => setDialog({ type: 'calls', application })}>调用记录</button>
+                  <button type="button" className="text-button" disabled={mutatingId !== null}
+                    onClick={() => setDialog({ type: 'controls', application })}>应用控制</button>
+                  {can('open:webhook') && <button type="button" className="text-button" disabled={mutatingId !== null}
+                    onClick={() => setDialog({ type: 'webhook', application })}>订阅</button>}
                   <button type="button" className="icon-button integration-rotate" disabled={mutatingId !== null} title="轮换密钥"
                     aria-label={`轮换 ${application.name} 的密钥`} onClick={() => setDialog({ type: 'rotate', application })}>
                     <KeyRound size={16} aria-hidden="true" /></button>
@@ -210,6 +226,18 @@ export function ApplicationsPanel({ token, notify, focusAppId, onFocusAppClose }
         )}
       </div>
 
+      {dialog?.type === 'controls' && (
+        <ApplicationControls token={token} application={dialog.application} onClose={() => setDialog(null)} />
+      )}
+      {dialog?.type === 'calls' && (
+        <Modal title="调用记录" wide onClose={() => setDialog(null)}>
+          <h2 className="integration-confirm-copy">{dialog.application.name} · 调用记录</h2>
+          <ApplicationCalls token={token} appId={dialog.application.appId} />
+        </Modal>
+      )}
+      {can('open:webhook') && dialog?.type === 'webhook' && (
+        <ApplicationWebhookDialog token={token} app={dialog.application} onClose={() => setDialog(null)} />
+      )}
       {(dialog?.type === 'create' || dialog?.type === 'edit') && (
         <ApplicationEditor
           key={dialog.type === 'edit' ? dialog.appId : 'create'}
@@ -251,12 +279,35 @@ export function ApplicationsPanel({ token, notify, focusAppId, onFocusAppClose }
   )
 }
 
+const readOnly: Permission[] = ['SEARCH', 'READ_DOCUMENTS']
+const grantScopes: Record<Permission, string[]> = {
+  SEARCH: ['open:search', 'open:search:batch', 'open:table:query'],
+  READ_DOCUMENTS: ['open:changes', 'open:health', 'open:document:list', 'open:document:detail', 'open:chunk:list', 'open:chunk:context', 'open:table:query'],
+  UPLOAD: ['open:document:upload'],
+  DELETE_DOCUMENTS: ['open:document:delete'],
+  MANAGE: ['open:kb:update', 'open:kb:delete', 'open:document:reindex'],
+}
+
+function localTime(value: string | null) {
+  if (!value) return ''
+  const date = new Date(value)
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+}
+
 function ApplicationEditor({ token, appId, onSaved, onClose }: {
   token: string; appId?: string; onSaved: (credential?: ApplicationCredentialResponse) => void; onClose: () => void
 }) {
   const [initial, setInitial] = useState<ApplicationResponse | null>(null)
   const [name, setName] = useState('')
-  const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  const [policy, setPolicy] = useState<ApplicationPolicy>({
+    allowCreate: false, requestsPerMinute: 0, dailyQuota: 0, keyExpiresAt: null, grants: [],
+  })
+  const selected = new Map(policy.grants.map(grant => [grant.knowledgeBaseId, grant.permissions]))
+  const can = useCan()
+  const { limits } = useAccount()
+  const allowed = (permission: Permission) => grantScopes[permission].some(can)
+  const exceeds = (policy.allowCreate && !can('open:kb:create'))
+    || policy.grants.some(grant => grant.permissions.some(p => !allowed(p)))
   const [loading, setLoading] = useState(Boolean(appId))
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -271,11 +322,11 @@ function ApplicationEditor({ token, appId, onSaved, onClose }: {
   useEffect(() => {
     if (!appId) return
     let active = true
-    void api.getApplication(token, appId).then(application => {
+    void Promise.all([api.getApplication(token, appId), applicationApi.read(token, appId)]).then(([application, settings]) => {
       if (!active) return
       setInitial(application)
       setName(application.name)
-      setSelected(new Set(application.knowledgeBaseIds))
+      setPolicy(settings)
       setLoading(false)
     }).catch(cause => {
       if (!active) return
@@ -300,20 +351,11 @@ function ApplicationEditor({ token, appId, onSaved, onClose }: {
     setError('')
     setPending(true)
     try {
-      const knowledgeBaseIds = [...selected]
       if (initial) {
-        const changedBindings = initial.knowledgeBaseIds.length !== selected.size
-          || initial.knowledgeBaseIds.some(id => !selected.has(id))
-        if (normalized !== initial.name || changedBindings) {
-          await api.updateApplication(token, {
-            appId: initial.appId,
-            name: normalized !== initial.name ? normalized : undefined,
-            knowledgeBaseIds: changedBindings ? knowledgeBaseIds : undefined,
-          })
-        }
+        await applicationApi.save(token, initial.appId, normalized, policy)
         if (mounted.current) onSaved()
       } else if (!appId) {
-        const credential = await api.createApplication(token, { name: normalized, knowledgeBaseIds })
+        const credential = await applicationApi.create(token, normalized, policy)
         if (mounted.current) onSaved(credential)
       }
     } catch (cause) {
@@ -323,13 +365,13 @@ function ApplicationEditor({ token, appId, onSaved, onClose }: {
     }
   }
 
-  function toggleLibrary(id: string) {
-    setSelected(current => {
-      const next = new Set(current)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+  function toggleLibrary(id: string, permission?: Permission) {
+    const current = selected.get(id)
+    const permissions = !current ? readOnly.filter(allowed) : !permission ? [] : current.includes(permission)
+      ? current.filter(item => item !== permission) : [...current, permission]
+    const grants = policy.grants.filter(grant => grant.knowledgeBaseId !== id)
+    if (!current || permission) grants.push({ knowledgeBaseId: id, permissions })
+    setPolicy({ ...policy, grants })
   }
 
   return (
@@ -340,13 +382,38 @@ function ApplicationEditor({ token, appId, onSaved, onClose }: {
       ) : appId && !initial ? (
         <p className="integration-error integration-modal-message" role="alert"><CircleAlert size={17} aria-hidden="true" />{error}</p>
       ) : (
-        <form className="modal-form" onSubmit={save}>
+        <form className="modal-form integration-form" onSubmit={save}>
           <label>应用名称<input autoFocus value={name} disabled={pending} required placeholder="例如 客服工作台" onChange={event => setName(event.target.value)} /></label>
-          <LibraryBindings token={token} selected={selected} disabled={pending} onToggle={toggleLibrary} />
+          {can('kb:list') && <LibraryBindings token={token} selected={selected} disabled={pending} onToggle={toggleLibrary} />}
+          {exceeds && <p className="iam-warning" role="alert">
+            部分原授权超出当前账号范围，已不能使用。保存前请移除这些权限。
+            <button className="text-button" type="button" onClick={() => setPolicy({
+              ...policy, allowCreate: policy.allowCreate && can('open:kb:create'),
+              grants: policy.grants.map(grant => ({ ...grant, permissions: grant.permissions.filter(allowed) })),
+            })}>移除超出范围的权限</button>
+          </p>}
+          <label className="integration-check">
+            <input type="checkbox" checked={policy.allowCreate} disabled={pending || !can('open:kb:create')}
+              onChange={event => setPolicy({ ...policy, allowCreate: event.target.checked })} />
+            允许创建知识库并自动绑定新库{!can('open:kb:create') && '（账号未开通）'}
+          </label>
+          <fieldset className="integration-bindings" disabled={pending}>
+            <legend>调用限制与密钥有效期</legend>
+            <div className="integration-limits">
+              <label>每分钟次数<input type="number" min={0} max={2147483647} step={1} placeholder="不限"
+                value={policy.requestsPerMinute || ''} onChange={e => setPolicy({ ...policy, requestsPerMinute: Number(e.target.value) })} /></label>
+              <label>每日次数<input type="number" min={0} max={2147483647} step={1} placeholder="不限"
+                value={policy.dailyQuota || ''} onChange={e => setPolicy({ ...policy, dailyQuota: Number(e.target.value) })} /></label>
+              <label>密钥到期时间<input type="datetime-local" value={localTime(policy.keyExpiresAt)}
+                onChange={e => setPolicy({ ...policy, keyExpiresAt: e.target.value ? new Date(e.target.value).toISOString() : null })} /></label>
+            </div>
+            <p>账号共享上限为每分钟 {quotaValue('openPerMinute', limits.openPerMinute)}，每日 {quotaValue('openDaily', limits.openDaily)}。留空或 0 表示应用不再额外限流。每日额度按 UTC 零点重置。到期时间使用本地时区，轮换密钥后仍生效。</p>
+            {policy.keyExpiresAt && Date.parse(policy.keyExpiresAt) <= Date.now() && <p role="status" className="integration-fail">密钥已过期，应用将无法访问。</p>}
+          </fieldset>
           {error && <p className="integration-error" role="alert"><CircleAlert size={17} aria-hidden="true" />{error}</p>}
           <div className="modal-actions">
             <button type="button" className="button secondary" disabled={pending} onClick={onClose}>取消</button>
-            <button type="submit" className="button primary" disabled={pending}>
+            <button type="submit" className="button primary" disabled={pending || exceeds}>
               {pending && <LoaderCircle size={16} className="spin" aria-hidden="true" />}{appId ? '保存设置' : '创建应用'}
             </button>
           </div>
@@ -357,7 +424,7 @@ function ApplicationEditor({ token, appId, onSaved, onClose }: {
 }
 
 function LibraryBindings({ token, selected, disabled, onToggle }: {
-  token: string; selected: Set<string>; disabled: boolean; onToggle: (id: string) => void
+  token: string; selected: Map<string, Permission[]>; disabled: boolean; onToggle: (id: string, permission?: Permission) => void
 }) {
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
@@ -365,6 +432,7 @@ function LibraryBindings({ token, selected, disabled, onToggle }: {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [labels, setLabels] = useState<Map<string, string>>(() => new Map())
+  const can = useCan()
 
   useEffect(() => {
     let active = true
@@ -390,18 +458,31 @@ function LibraryBindings({ token, selected, disabled, onToggle }: {
   return (
     <fieldset className="integration-bindings" disabled={disabled}>
       <legend>授权知识库</legend>
-      <p>应用可读写和删除已绑定且开启对外访问的知识库及其文档。</p>
+      <p>新绑定默认勾选已开通的只读能力。灰色选项未开通。仅能调用账号已获授权的接口，且知识库须对外开放。</p>
       <div className="integration-binding-list" aria-busy={loading}>
         {loading ? <p role="status">正在加载知识库…</p> : error ? (
           <div className="integration-binding-error" role="alert">{error}
             <button className="text-button" type="button" onClick={() => setRevision(value => value + 1)}>重试</button>
           </div>
         ) : result?.records.length ? result.records.map(library => (
-          <label className="integration-binding-option" key={library.id}>
-            <input type="checkbox" checked={selected.has(library.id)} onChange={() => onToggle(library.id)} />
-            <span>{library.name}</span>
-            {!library.enabled && <small>未开放</small>}
-          </label>
+          <div key={library.id} className="integration-grant">
+            <label className="integration-binding-option">
+              <input type="checkbox" checked={selected.has(library.id)} onChange={() => onToggle(library.id)} />
+              <span>{library.name}</span>
+              {!library.enabled && <small>未开放</small>}
+            </label>
+            {selected.has(library.id) && (
+              <div className="integration-permissions" role="group" aria-label={library.name + '权限'}>
+                {(Object.keys(permissionLabels) as Permission[]).map(permission => (
+                  <label key={permission} className="integration-check">
+                    <input type="checkbox" disabled={!grantScopes[permission].some(can)}
+                      checked={selected.get(library.id)?.includes(permission) ?? false}
+                      onChange={() => onToggle(library.id, permission)} />{permissionLabels[permission]}
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
         )) : <p>还没有可绑定的知识库。</p>}
         {result && result.total > result.size && !loading && !error && (
           <PageControls page={result.page} size={result.size} total={result.total} busy={disabled} label="授权知识库分页" onPage={setPage} />
@@ -412,7 +493,7 @@ function LibraryBindings({ token, selected, disabled, onToggle }: {
         {selected.size > 0 && (
           <details>
             <summary>查看已选</summary>
-            <ul>{[...selected].map(id => (
+            <ul>{[...selected.keys()].map(id => (
               <li key={id}><span>{labels.get(id) ?? id}</span><button type="button" className="text-button" onClick={() => onToggle(id)}>移除</button></li>
             ))}</ul>
           </details>

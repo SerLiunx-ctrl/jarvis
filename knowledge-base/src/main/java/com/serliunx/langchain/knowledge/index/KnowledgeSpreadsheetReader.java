@@ -9,11 +9,12 @@ import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
+import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.xssf.usermodel.XSSFCell;
 
-import java.io.ByteArrayInputStream;
+import java.nio.file.Path;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -22,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -32,28 +34,45 @@ import java.util.stream.Collectors;
  */
 final class KnowledgeSpreadsheetReader {
 
-    private static final int MAX_CELLS = 300_000;
+    static final int MAX_CELLS = 300_000;
     private static final int MAX_MERGED_REGIONS = 4_096;
-    private static final int MAX_HEADER_ROWS = 4;
+    private static final int MAX_HEADER_ROWS = 8;
 
     private KnowledgeSpreadsheetReader() {
     }
 
-    static void read(byte[] bytes, String format, int chunkSize, Consumer<TableText> consumer) {
+    static void read(Path file, String format, int chunkSize, Consumer<TableText> consumer) {
+        read(file,format,chunkSize,0,"",consumer);
+    }
+
+    static void read(Path file,String format,int chunkSize,int headerRows,String joinColumn,Consumer<TableText> consumer) {
+        var join=new RelatedRows(headerRows,joinColumn);
+        withWorkbook(file, format, workbook -> {
+            var formatter = formatter();
+            int budget = MAX_CELLS;
+            for (Sheet sheet : workbook) {
+                budget = readSheet(sheet, formatter, chunkSize, budget, consumer,join);
+            }
+            return null;
+        });
+    }
+
+    static DataFormatter formatter() {
+        var formatter = new DataFormatter(Locale.SIMPLIFIED_CHINESE);
+        formatter.setUseCachedValuesForFormulaCells(true);
+        return formatter;
+    }
+
+    static <T> T withWorkbook(Path file, String format, Function<Workbook, T> operation) {
         try {
             if ("XLSX".equals(format)) {
-                KnowledgeOfficeArchive.validate(bytes, format);
+                KnowledgeOfficeArchive.validate(file, format);
             }
-            try (var workbook = WorkbookFactory.create(new ByteArrayInputStream(bytes))) {
+            try (var workbook = WorkbookFactory.create(file.toFile(), null, true)) {
                 if ("XLS".equals(format) != (workbook instanceof HSSFWorkbook)) {
                     throw new InvalidDocumentException("文档内容与 " + format + " 格式不符");
                 }
-                var formatter = new DataFormatter(Locale.SIMPLIFIED_CHINESE);
-                formatter.setUseCachedValuesForFormulaCells(true);
-                int budget = MAX_CELLS;
-                for (Sheet sheet : workbook) {
-                    budget = readSheet(sheet, formatter, chunkSize, budget, consumer);
-                }
+                return operation.apply(workbook);
             }
         } catch (InvalidDocumentException exception) {
             throw exception;
@@ -65,7 +84,7 @@ final class KnowledgeSpreadsheetReader {
     }
 
     private static int readSheet(Sheet sheet, DataFormatter formatter, int chunkSize, int budget,
-                                 Consumer<TableText> consumer) {
+                                 Consumer<TableText> consumer,RelatedRows join) {
         if (sheet.getNumMergedRegions() > MAX_MERGED_REGIONS) {
             throw new InvalidDocumentException("Excel 工作表的合并区域过多");
         }
@@ -85,7 +104,7 @@ final class KnowledgeSpreadsheetReader {
                 }
             }
             if (!table.isEmpty() && (values.isEmpty() || table.getLast().number() + 1 < number)) {
-                emitTable(sheet.getSheetName(), table, chunkSize, consumer);
+                emitTable(sheet.getSheetName(), table, chunkSize, consumer,join);
                 table.clear();
             }
             if (values.isEmpty()) {
@@ -125,11 +144,11 @@ final class KnowledgeSpreadsheetReader {
             }
             table.add(new SheetRow(number, lastColumn, values, headings, horizontalMerge));
         }
-        emitTable(sheet.getSheetName(), table, chunkSize, consumer);
+        emitTable(sheet.getSheetName(), table, chunkSize, consumer,join);
         return budget;
     }
 
-    private static String cellText(Cell cell, DataFormatter formatter) {
+    static String cellText(Cell cell, DataFormatter formatter) {
         if (cell == null) {
             return "";
         }
@@ -145,30 +164,33 @@ final class KnowledgeSpreadsheetReader {
         }
     }
 
-    private static void emitTable(String name, List<SheetRow> rows, int chunkSize, Consumer<TableText> consumer) {
+    private static void emitTable(String name, List<SheetRow> rows, int chunkSize, Consumer<TableText> consumer,RelatedRows join) {
         if (rows.isEmpty()) {
             return;
         }
         int headerRows = 0;
         var columns = new TreeMap<Integer, String>();
         // 保留表头行本身，同时将列名附到后续数据值上。
-        while (headerRows < Math.min(MAX_HEADER_ROWS, rows.size() - 1)) {
+        while (headerRows < Math.min(join.headerRows==0?4:Math.min(MAX_HEADER_ROWS,join.headerRows), rows.size() - 1)) {
             var row = rows.get(headerRows);
             boolean labelsOnly = row.values().values().stream().allMatch(CellValue::label);
-            if (!labelsOnly && !row.horizontalMerge()) {
+            if (join.headerRows==0 && !labelsOnly && !row.horizontalMerge()) {
                 break;
             }
             row.headings().forEach((column, value) -> {
-                if (value.label()) {
+                if (join.headerRows>0 || value.label()) {
                     columns.merge(column, value.text(), (parent, child) -> parent.equals(child) ? parent : parent + " > " + child);
                 }
             });
             headerRows++;
-            if (!row.horizontalMerge()) {
+            if (join.headerRows==0 && !row.horizontalMerge()) {
                 break;
             }
         }
 
+        Integer joinKey=join.column.isBlank()?null:columns.entrySet().stream()
+                .filter(e->e.getValue().equals(join.column) || e.getValue().endsWith(" > "+join.column))
+                .map(Map.Entry::getKey).findFirst().orElse(null);
         var batch = new RowBatch(name, consumer);
         for (int index = 0; index < rows.size(); index++) {
             var row = rows.get(index);
@@ -177,9 +199,38 @@ final class KnowledgeSpreadsheetReader {
                     .map(cell -> labels.getOrDefault(cell.getKey(), CellReference.convertNumToColString(cell.getKey()))
                             + "：" + cell.getValue().text())
                     .collect(Collectors.joining(" | "));
+            if (joinKey!=null && index>=headerRows && row.values().containsKey(joinKey)) {
+                content=join.attach(name,row.number()+1,row.values().get(joinKey).text(),content);
+            }
             batch.add(row, content, chunkSize);
         }
         batch.flush();
+    }
+
+    // 以首个声明关联键的工作表为主表，重复键永不猜测关联。
+    private static final class RelatedRows {
+        private final int headerRows;
+        private final String column;
+        private final Map<String,String> master=new java.util.HashMap<>();
+        private String sheet;
+        private long characters;
+
+        private RelatedRows(int headerRows,String column) {
+            this.headerRows=headerRows;
+            this.column=column.strip();
+        }
+
+        String attach(String name,int row,String key,String value) {
+            if (sheet==null) sheet=name;
+            if (sheet.equals(name)) {
+                characters+=(long)value.length()+key.length();
+                if (characters>8*1024*1024) throw new InvalidDocumentException("Excel 关联主表过大，请拆分工作簿");
+                master.merge(key,name+" 第 "+row+" 行："+value,(first,next)->"");
+                return value;
+            }
+            String related=master.get(key);
+            return related==null || related.isEmpty()?value:value+" | 关联 "+related;
+        }
     }
 
     record TableText(String sheetName, String cellRange, String content) {

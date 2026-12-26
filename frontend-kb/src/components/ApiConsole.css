@@ -1,0 +1,25 @@
+.api-console label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0; }
+.api-console .api-confirm { display: flex; align-items: center; gap: 9px; color: var(--warning); }
+.api-console :is(input:not([type=checkbox]), select, textarea) {
+  width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--field-border); border-radius: var(--radius-control);
+  background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 400; line-height: 1.45;
+}
+.api-console input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--primary); }
+.api-console textarea { font-family: ui-monospace, Consolas, monospace; resize: vertical; min-height: 110px; }
+.api-console fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
+.api-console-form { display: grid; gap: 14px; grid-template-columns: minmax(0,1fr); }
+.api-console-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(200px,100%),1fr)); align-items: end; gap: 12px; }
+@media(min-width: 1000px) {
+  .api-console > .api-console-fields { grid-template-columns: 1fr 1fr auto; }
+}
+.api-console-fields .api-docs-button { justify-self: start; }
+.api-console-path { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 13px; }
+.api-console-path code { overflow-wrap: anywhere; }
+.api-console-path .api-docs-button[aria-pressed=true] { color: var(--primary-text); background: var(--accent-soft); border-color: var(--accent-border); }
+.api-console .api-console-ok { color: var(--success); }
+.api-console .api-console-error { color: var(--danger); }
+.api-console-form pre { max-height: 350px; }
+.api-console > :is(p,label,form,.api-console-path,.api-docs-code) { margin-block: 14px 0; }
+.api-console button { cursor: pointer; }
+.api-console button:disabled { opacity: .6; cursor: default; }
+.api-docs-endpoint > header > a.api-docs-button { margin-left: auto; }

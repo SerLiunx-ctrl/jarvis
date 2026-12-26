@@ -1,0 +1,8 @@
+{
+  "name": "jarvis-mcp-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "example": "node example.mjs" },
+  "dependencies": { "@modelcontextprotocol/sdk": "1.32.3" }
+}

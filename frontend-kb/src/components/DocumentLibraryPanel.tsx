@@ -1,14 +1,19 @@
+import { TableHead, TableRow, TableSettings, useDocumentTable } from './DocumentTable'
+import { useCan } from '../access'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   ArrowUpRight, ChevronLeft, ChevronRight, CircleAlert, Download, FileText, Files, Link2, LoaderCircle, Pencil,
   RefreshCw, Search, Trash2, Upload,
 } from 'lucide-react'
-import { api, ApiError, DOCUMENT_FORMAT_LABELS } from '../api'
+import { api, request, ApiError, DOCUMENT_FORMAT_LABELS } from '../api'
 import type { AccountFileResponse, DocumentFormat, DocumentStatus, PageResult } from '../api'
 import { Modal } from './Dialogs'
 import { FileUploadPicker, useFileUploadQueue, type UploadBatchResult } from './FileUploadQueue'
 import './DocumentLibraryPanel.css'
+import { Eye, History } from 'lucide-react'
+import { DocumentPreview } from './DocumentPreview'
+import { FileTools, findDuplicate } from './FileTools'
 
 export interface DocumentLibraryPanelProps {
   token: string
@@ -45,9 +50,16 @@ export function DocumentLibraryPanel({ token, notify, onOpenKnowledgeBase, uploa
   onDocumentsChange }: DocumentLibraryPanelProps) {
   const [searchInput, setSearchInput] = useState('')
   const [name, setName] = useState('')
+  const [filters,setFilters]=useState({folder:'',tag:''})
+  const [applied,setApplied]=useState(filters)
+  const can = useCan()
+  const [preview,setPreview]=useState<string>()
+  const [tools,setTools]=useState<AccountFileResponse>()
   const [format, setFormat] = useState<DocumentFormat | ''>('')
   const [reference, setReference] = useState<ReferenceFilter>('')
   const [page, setPage] = useState(1)
+  const layout = useDocumentTable('files', token, can('kb:workspace'), () => setPage(1))
+  const { ready, sortBy, sortOrder } = layout
   const [revision, setRevision] = useState(0)
   const [result, setResult] = useState<PageResult<AccountFileResponse> | null>(null)
   const [loading, setLoading] = useState(true)
@@ -55,6 +67,29 @@ export function DocumentLibraryPanel({ token, notify, onOpenKnowledgeBase, uploa
   const [downloadError, setDownloadError] = useState('')
   const [downloading, setDownloading] = useState<string | null>(null)
   const [dialog, setDialog] = useState<DocumentDialog | null>(null)
+  const [selected, setSelected] = useState<string[]>([])
+  const [removing, setRemoving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [batchError, setBatchError] = useState('')
+  const available = result?.records.filter(file => !file.referenceCount).map(file => file.id) ?? []
+
+  async function deleteSelected() {
+    if (deleting || !selected.length) return
+    setDeleting(true)
+    setBatchError('')
+    try {
+      if(can('kb:trash')) await request('/workspace/trash',{token,method:'POST',json:{kind:'FILE',ids:selected}})
+      else await request('/files/batch', { method: 'DELETE', token, query: { fileIds: selected.join(',') } })
+      notify(`已删除 ${selected.length} 份原文件`)
+      setRemoving(false)
+      reload()
+      onDocumentsChange?.()
+    } catch (error) {
+      setBatchError(errorMessage(error, '批量删除失败'))
+    } finally {
+      setDeleting(false)
+    }
+  }
   const lastUploadRequest = useRef(0)
 
   useEffect(() => {
@@ -71,9 +106,13 @@ export function DocumentLibraryPanel({ token, notify, onOpenKnowledgeBase, uploa
   useEffect(() => {
     let active = true
     setLoading(true)
+    setSelected([])
     setListError('')
+    if (!ready) return
     void api.listFiles(token, {
+      sortBy, sortOrder,
       page, size: PAGE_SIZE, name: name || undefined, format: format || undefined,
+      folder:applied.folder.trim()||undefined,tag:applied.tag.trim()||undefined,
       referenced: reference === '' ? undefined : reference === 'referenced',
     }).then(next => {
       if (!active) return
@@ -90,9 +129,9 @@ export function DocumentLibraryPanel({ token, notify, onOpenKnowledgeBase, uploa
       setLoading(false)
     })
     return () => { active = false }
-  }, [token, page, name, format, reference, revision])
+  }, [token, page, name, format, reference, revision, applied, ready, sortBy, sortOrder])
 
-  const filtered = Boolean(name || format || reference)
+  const filtered = Boolean(name || format || reference || applied.folder || applied.tag)
   const lastPage = result ? Math.max(1, Math.ceil(result.total / result.size)) : 1
   const reload = () => setRevision(value => value + 1)
   const closeDialog = () => setDialog(null)
@@ -101,9 +140,11 @@ export function DocumentLibraryPanel({ token, notify, onOpenKnowledgeBase, uploa
     event.preventDefault()
     setPage(1)
     setName(searchInput.trim())
+    setApplied(filters)
   }
 
   function resetFilters() {
+    setFilters({folder:'',tag:''});setApplied({folder:'',tag:''})
     setSearchInput('')
     setName('')
     setFormat('')
@@ -167,12 +208,13 @@ export function DocumentLibraryPanel({ token, notify, onOpenKnowledgeBase, uploa
     <header className="file-library-header">
       <div><h1 id="file-library-title">所有文档</h1><p>管理账号下的原文件，并查看引用这些文件的知识库。</p></div>
       <div className="file-library-buttons">
+        <TableSettings layout={layout}/>
         <button type="button" className="button secondary" aria-label="刷新文档列表" title="刷新" disabled={loading} onClick={reload}>
           <RefreshCw size={16} aria-hidden="true" />
         </button>
-        <button type="button" className="button primary" onClick={() => setDialog({ type: 'upload' })}>
+        {can('document:upload') && <button type="button" className="button primary" onClick={() => setDialog({ type: 'upload' })}>
           <Upload size={16} aria-hidden="true" />上传文档
-        </button>
+        </button>}
       </div>
     </header>
 
@@ -183,6 +225,8 @@ export function DocumentLibraryPanel({ token, notify, onOpenKnowledgeBase, uploa
             <input type="search" aria-label="搜索文件名" placeholder="搜索文件名" value={searchInput}
               onChange={event => setSearchInput(event.target.value)} />
           </div>
+          <input className="ws-filter" type="search" aria-label="文件夹路径" placeholder="文件夹路径" value={filters.folder} onChange={e=>setFilters({...filters,folder:e.target.value})}/>
+          <input className="ws-filter" type="search" aria-label="文件标签" placeholder="标签" value={filters.tag} onChange={e=>setFilters({...filters,tag:e.target.value})}/>
           <button className="button secondary" type="submit">搜索</button>
         </form>
         <div className="file-library-filters">
@@ -197,18 +241,38 @@ export function DocumentLibraryPanel({ token, notify, onOpenKnowledgeBase, uploa
         </div>
       </div>
       {downloadError && dialog?.type !== 'details' && <ErrorNotice message={downloadError} />}
+      {can('document:delete') && selected.length > 0 && <div className="ws-batch ws-row">
+        <strong>已选 {selected.length} 份未引用文件</strong>
+        <button type="button" className="text-button ws-error" onClick={() => { setBatchError(''); setRemoving(true) }}>批量删除</button>
+        <button type="button" className="text-button" onClick={() => setSelected([])}>取消选择</button>
+      </div>}
+      {can('document:delete') && removing && <Modal title="批量删除原文件" onClose={() => { if (!deleting) setRemoving(false) }}>
+        <h2>删除 {selected.length} 份原文件？</h2>
+        <p className="modal-lead">原文件及其历史版本{can('kb:trash')?'将移入回收站':'将被永久删除'}。如果其中有文件刚被引用，整批将保留。</p>
+        {batchError && <ErrorNotice message={batchError}/>}
+        <div className="modal-actions">
+          <button className="button secondary" disabled={deleting} onClick={() => setRemoving(false)}>取消</button>
+          <button className="button destructive" disabled={deleting} onClick={() => void deleteSelected()}>确认删除</button>
+        </div>
+      </Modal>}
       <div aria-busy={loading}>
         {loading ? <div className="file-library-empty" role="status"><LoaderCircle className="spin" size={21} aria-hidden="true" />正在加载文档</div>
           : listError ? <div className="file-library-empty"><ErrorNotice message={listError} />
             <button className="button secondary" type="button" onClick={reload}>重试</button></div>
-          : result?.records.length ? <div className="file-library-table-wrap"><table className="file-library-table">
+          : result?.records.length ? <div className="file-library-table-wrap"><table className="file-library-table dt-table" style={{ minWidth: layout.width }}>
             <caption className="sr-only">账号文档列表</caption>
-            <thead><tr><th scope="col">文件名</th><th className="file-library-optional" scope="col">格式</th>
-              <th className="file-library-optional" scope="col">大小</th><th scope="col">知识库引用</th>
-              <th className="file-library-optional" scope="col">上传时间</th><th scope="col">操作</th></tr></thead>
-            <tbody>{result.records.map(file => <tr key={file.id}>
+            <TableHead layout={layout}><input type="checkbox" aria-label="全选本页未引用文件"
+              disabled={!can('document:delete') || !available.length} checked={available.length > 0 && selected.length === available.length}
+              onChange={e => setSelected(e.target.checked ? available : [])}/></TableHead>
+            <tbody>{result.records.map(file => <TableRow layout={layout} key={file.id}>
+              <td className="file-pick"><input type="checkbox" aria-label={'选择 '+file.fileName} checked={selected.includes(file.id)}
+                disabled={!can('document:delete') || !!file.referenceCount} title={file.referenceCount ? '请先移除知识库引用' : '选择原文件'}
+                onChange={e => setSelected(e.target.checked ? [...selected, file.id] : selected.filter(id => id !== file.id))}/></td>
               <td><button className="file-library-name" type="button" title={file.fileName} onClick={() => showDetails(file)}>
-                <span className="file-library-icon"><FileText size={17} aria-hidden="true" /></span><span>{file.fileName}</span></button></td>
+                <span className="file-library-icon"><FileText size={17} aria-hidden="true" /></span><span>{file.fileName}</span></button>
+                <div className="ws-file-meta">{file.folder&&<button onClick={()=>{const f={...applied,folder:file.folder};setFilters(f);setApplied(f);setPage(1)}}>{file.folder}</button>}
+                  {file.tags.map(tag=><button key={tag} onClick={()=>{const f={...applied,tag};setFilters(f);setApplied(f);setPage(1)}}>#{tag}</button>)}
+                  {file.currentVersion>1&&<span>v{file.currentVersion}</span>}</div></td>
               <td className="file-library-optional">{DOCUMENT_FORMAT_LABELS[file.format]}</td>
               <td className="file-library-optional">{fileSize(file.sizeBytes)}</td>
               <td>{file.referenceCount > 0 ? <button className="text-button file-library-ref" type="button" aria-label={`查看 ${file.fileName} 的引用知识库`}
@@ -219,22 +283,24 @@ export function DocumentLibraryPanel({ token, notify, onOpenKnowledgeBase, uploa
               </button> : <span>未引用</span>}</td>
               <td className="file-library-optional"><time dateTime={file.createdAt}>{dateFormat.format(new Date(file.createdAt))}</time></td>
               <td><div className="file-library-buttons">
-                <button className="icon-button" type="button" title="下载原文件" aria-label={`下载 ${file.fileName}`}
+                {can('document:download') && <button className="icon-button" type="button" title="预览原文" aria-label={'预览 '+file.fileName} onClick={()=>setPreview(file.id)}><Eye size={16}/></button>}
+                {can('document:update') && <button className="icon-button" type="button" title="文件归类与版本" aria-label={'归类与版本 '+file.fileName} onClick={()=>setTools(file)}><History size={16}/></button>}
+                {can('document:download') && <button className="icon-button" type="button" title="下载原文件" aria-label={`下载 ${file.fileName}`}
                   disabled={downloading !== null} onClick={() => void download(file)}>
                   {downloading === file.id ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
-                </button>
-                <button className="icon-button" type="button" title="重命名" aria-label={`重命名 ${file.fileName}`}
-                  onClick={() => setDialog({ type: 'rename', file })}><Pencil size={15} aria-hidden="true" /></button>
-                <button className="icon-button file-library-danger" type="button" aria-label={`删除 ${file.fileName}`}
+                </button>}
+                {can('document:update') && <button className="icon-button" type="button" title="重命名" aria-label={`重命名 ${file.fileName}`}
+                  onClick={() => setDialog({ type: 'rename', file })}><Pencil size={15} aria-hidden="true" /></button>}
+                {can('document:delete') && <button className="icon-button file-library-danger" type="button" aria-label={`删除 ${file.fileName}`}
                   aria-description={file.referenceCount > 0 ? '存在知识库引用，无法删除。' : undefined}
                   title={file.referenceCount ? '先从知识库移除该文档的引用' : '删除文档'} disabled={file.referenceCount > 0}
-                  onClick={() => setDialog({ type: 'delete', file })}><Trash2 size={16} aria-hidden="true" /></button>
+                  onClick={() => setDialog({ type: 'delete', file })}><Trash2 size={16} aria-hidden="true" /></button>}
               </div></td>
-            </tr>)}</tbody>
+            </TableRow>)}</tbody>
           </table></div>
           : <div className="file-library-empty"><Files size={25} aria-hidden="true" />
             <strong>{filtered ? '没有符合筛选条件的文档' : '还没有文档'}</strong>
-            {!filtered && <button className="text-button" type="button" onClick={() => setDialog({ type: 'upload' })}>上传第一份文档</button>}
+            {!filtered && can('document:upload') && <button className="text-button" type="button" onClick={() => setDialog({ type: 'upload' })}>上传第一份文档</button>}
           </div>}
       </div>
       {!loading && !listError && result && result.total > 0 && <nav className="file-library-pagination" aria-label="文档列表分页">
@@ -248,10 +314,12 @@ export function DocumentLibraryPanel({ token, notify, onOpenKnowledgeBase, uploa
       </nav>}
     </div>
 
-    {dialog?.type === 'upload' && <UploadDialog token={token} onClose={closeDialog} onUploaded={uploaded} />}
-    {dialog?.type === 'rename' && <FileMutationDialog token={token} action="rename" file={dialog.file} onClose={closeDialog}
+    {can('document:download') && preview && <DocumentPreview token={token} fileId={preview} onClose={()=>setPreview(undefined)}/>}
+    {can('document:update') && tools && <FileTools token={token} file={tools} onClose={()=>setTools(undefined)} onChanged={()=>{reload();onDocumentsChange?.()}}/>}
+    {can('document:upload') && dialog?.type === 'upload' && <UploadDialog token={token} onClose={closeDialog} onUploaded={uploaded} />}
+    {can('document:update') && dialog?.type === 'rename' && <FileMutationDialog token={token} action="rename" file={dialog.file} onClose={closeDialog}
       onSaved={() => saved('文档已重命名')} />}
-    {dialog?.type === 'delete' && <FileMutationDialog token={token} action="delete" file={dialog.file} onClose={closeDialog}
+    {can('document:delete') && dialog?.type === 'delete' && <FileMutationDialog token={token} action="delete" file={dialog.file} onClose={closeDialog}
       onSaved={() => saved('文档已删除')} onConflict={reload} />}
     {dialog?.type === 'details' && <FileDetails key={dialog.file.id} token={token} fileId={dialog.file.id} onClose={closeDialog}
       downloading={downloading !== null} downloadError={downloadError} onDownload={download}
@@ -263,10 +331,15 @@ function UploadDialog({ token, onClose, onUploaded }: {
   token: string; onClose: () => void; onUploaded: (batch: UploadBatchResult<AccountFileResponse>) => void
 }) {
   const queue = useFileUploadQueue()
+  const [detect,setDetect]=useState(true)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const batch = await queue.upload(file => api.uploadFile(token, file))
+    const batch = await queue.upload(async file => {
+      const same=detect?await findDuplicate(token,file):undefined
+      if(same) throw new Error('已有相同内容的文件「'+same.fileName+'」，可直接引用或取消重复检查。')
+      return api.uploadFile(token,file)
+    })
     if (batch) onUploaded(batch)
   }
 
@@ -274,6 +347,7 @@ function UploadDialog({ token, onClose, onUploaded }: {
     <h2>上传文档</h2>
     <form className="file-library-form" onSubmit={submit}>
       <FileUploadPicker queue={queue} />
+      <label className="ws-check"><input type="checkbox" checked={detect} disabled={queue.busy} onChange={e=>setDetect(e.target.checked)}/>按内容检查重复文件</label>
       <div className="modal-actions">
         <button className="button secondary" type="button" disabled={queue.busy} onClick={onClose}>关闭</button>
         <button className="button primary" type="submit" disabled={queue.busy || !queue.uploadable}>
@@ -291,6 +365,7 @@ function FileMutationDialog({ token, file, action, onClose, onSaved, onConflict 
   const [name, setName] = useState(file.fileName)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const recycle=useCan()('kb:trash')
   const renaming = action === 'rename'
   const title = renaming ? '重命名文档' : '删除文档'
 
@@ -306,6 +381,7 @@ function FileMutationDialog({ token, file, action, onClose, onSaved, onConflict 
     setError('')
     try {
       if (renaming) await api.renameFile(token, { fileId: file.id, fileName })
+      else if(recycle) await request('/workspace/trash',{token,method:'POST',json:{kind:'FILE',ids:[file.id]}})
       else await api.deleteFile(token, file.id)
       onSaved()
     } catch (error) {
@@ -319,7 +395,7 @@ function FileMutationDialog({ token, file, action, onClose, onSaved, onConflict 
     <h2>{title}</h2>
     <form className="file-library-form modal-form" onSubmit={submit}>
       {renaming ? <label>文件名<input autoFocus required value={name} onChange={event => setName(event.target.value)} disabled={busy} /></label>
-        : <p className="file-library-dialog-note">将永久删除「{file.fileName}」的原文件。此操作无法撤销。</p>}
+        : <p className="file-library-dialog-note">{recycle?'移入回收站':'永久删除'}「{file.fileName}」及其历史版本。</p>}
       {error && <ErrorNotice message={error} />}
       <div className="modal-actions">
         <button type="button" className="button secondary" autoFocus={!renaming} disabled={busy} onClick={onClose}>取消</button>
@@ -336,6 +412,7 @@ function FileDetails({ token, fileId, downloading, downloadError, onClose, onDow
   onDownload: (file: AccountFileResponse) => Promise<void>;
   onOpenKnowledgeBase: (knowledgeBaseId: string, documentId?: string) => void
 }) {
+  const can = useCan()
   const [file, setFile] = useState<AccountFileResponse | null>(null)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
@@ -366,7 +443,7 @@ function FileDetails({ token, fileId, downloading, downloadError, onClose, onDow
         <section className="file-library-reference-list" aria-label="引用知识库">
           <h3>引用知识库 <span>{file.referenceCount} 个</span></h3>
           {file.references.length > 0 ? <ul>{file.references.map(reference => <li key={reference.knowledgeBaseId}>
-            <button type="button" className="file-library-reference-link" onClick={() => onOpenKnowledgeBase(reference.knowledgeBaseId, reference.documentId)}>
+            <button type="button" disabled={!can('kb:list')} className="file-library-reference-link" onClick={() => onOpenKnowledgeBase(reference.knowledgeBaseId, reference.documentId)}>
               <Link2 size={16} aria-hidden="true" /><strong>{reference.name}</strong>
               <span className={'file-library-index-state file-library-index-state--' + reference.status.toLowerCase()}>{statusLabels[reference.status]}</span>
               <ArrowUpRight size={15} aria-hidden="true" />
@@ -376,10 +453,10 @@ function FileDetails({ token, fileId, downloading, downloadError, onClose, onDow
         </section>
         {downloadError && <ErrorNotice message={downloadError} />}
         <div className="modal-actions">
-          <button type="button" className="button secondary" disabled={downloading} onClick={() => void onDownload(file)}>
+          {can('document:download') && <button type="button" className="button secondary" disabled={downloading} onClick={() => void onDownload(file)}>
             {downloading ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : <Download size={16} aria-hidden="true" />}
             {downloading ? '正在下载' : '下载原文件'}
-          </button>
+          </button>}
         </div>
       </div> : <div className="file-library-empty" role="status"><LoaderCircle size={21} className="spin" aria-hidden="true" />正在加载详情</div>}
   </Modal>

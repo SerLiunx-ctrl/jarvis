@@ -24,6 +24,7 @@ public class KnowledgeBaseEntity {
     private UUID id;
 
     private UUID ownerAccountId;
+    private UUID searchRevision;
     private String name;
     private Boolean enabled;
     private OffsetDateTime createdAt;

@@ -19,5 +19,8 @@
         <module>framework-mybatis</module>
         <module>framework-redis</module>
         <module>framework-s3</module>
+        <module>framework-quota</module>
+        <module>framework-permission</module>
+        <module>framework-model</module>
     </modules>
 </project>

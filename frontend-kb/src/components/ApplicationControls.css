@@ -1,0 +1,36 @@
+.app-controls,.ac-stack,.ac-stack article,.ac-stack fieldset,.app-controls label {
+  display:grid; min-width:0; gap:12px;
+}
+.app-controls { padding:22px; color:var(--ink); font-size:.86rem }
+.app-controls h2 { padding-right:24px; overflow-wrap:anywhere }
+.app-controls h2 small,.ac-stack p,.ac-stack small { color:var(--muted); font-size:.8rem; line-height:1.65; font-weight:400 }
+.app-controls nav,.ac-stack header,.ac-stack footer,.ac-wrap { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.app-controls nav { border-bottom:1px solid var(--line); gap:4px }
+.app-controls nav button { color:var(--muted); border-bottom:2px solid transparent; border-radius:0; padding:9px 10px; }
+.app-controls nav button[aria-pressed=true] { border-bottom-color:currentColor; color:var(--accent) }
+.ac-stack { font-size:.85rem; white-space:normal; color:var(--ink); }
+.ac-stack fieldset { margin:0; padding:0; border:0; }
+.ac-stack article { padding:12px; gap:6px; border:1px solid var(--line); border-radius:var(--radius-panel); overflow-wrap:anywhere }
+.ac-stack header { justify-content:space-between }
+.ac-stack footer { border-top:1px solid var(--line); padding-top:12px; justify-content:flex-end }
+.ac-stack article code { white-space:normal; overflow-wrap:anywhere; font-size:.76rem; color:var(--muted) }
+.ac-stack label { gap:5px; }
+.ac-stack :is(input:not([type=checkbox]),select,textarea) {
+  background:var(--surface); color:var(--ink); border:1px solid var(--line); padding:8px;
+  border-radius:var(--radius-control); min-width:0; max-width:100%; font:inherit;
+}
+.ac-stack textarea { resize:vertical }
+.ac-stack summary { cursor:pointer; color:var(--accent); padding:5px 0; font-weight:600 }
+.ac-stack details[open] > summary { margin-bottom:7px }
+.ac-stack [role=alert] { color:var(--danger,#b42318) }
+.ac-stack .ac-wrap { align-items:end }
+.ac-wrap label { flex:1 1 160px }
+.ac-stage { display:grid; align-items:center; gap:10px; grid-template-columns:minmax(90px,auto) 1fr auto; font-variant-numeric:tabular-nums }
+.ac-stage meter { width:100%; min-width:0; accent-color:var(--accent) }
+@media (max-width:570px) {
+  .app-controls { padding:15px }
+  .app-controls nav button { padding:6px 5px; font-size:.78rem }
+  .ac-stack article { padding:9px }
+  .ac-wrap label { flex-basis:100% }
+  .ac-stage { gap:5px; font-size:.77rem }
+}

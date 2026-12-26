@@ -1,5 +1,6 @@
 package com.serliunx.langchain.knowledge.controller;
 
+import com.serliunx.langchain.framework.permission.RequirePermission;
 import com.serliunx.langchain.framework.common.web.ApiException;
 import com.serliunx.langchain.framework.common.web.ApiResult;
 import com.serliunx.langchain.framework.common.web.PageQuery;
@@ -33,6 +34,7 @@ import static com.serliunx.langchain.framework.common.openapi.OpenApiConfigurati
  * @since 2026/12/24
  */
 @RestController
+@RequirePermission("chunk:read")
 @RequestMapping(path = "/api/knowledge-bases/documents/chunks",
         produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "知识库文档")

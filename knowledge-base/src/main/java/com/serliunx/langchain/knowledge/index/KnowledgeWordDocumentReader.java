@@ -2,6 +2,10 @@ package com.serliunx.langchain.knowledge.index;
 
 import com.serliunx.langchain.knowledge.index.KnowledgeDocumentChunker.InvalidDocumentException;
 import org.apache.poi.EncryptedDocumentException;
+import org.apache.poi.openxml4j.exceptions.InvalidFormatException;
+import org.apache.poi.openxml4j.opc.OPCPackage;
+import org.apache.poi.openxml4j.opc.PackageAccess;
+import org.apache.poi.poifs.filesystem.POIFSFileSystem;
 import org.apache.poi.hwpf.HWPFDocument;
 import org.apache.poi.hwpf.model.StyleSheet;
 import org.apache.poi.hwpf.usermodel.Paragraph;
@@ -15,7 +19,7 @@ import org.apache.poi.xwpf.usermodel.XWPFTable;
 import org.apache.poi.xwpf.usermodel.XWPFTableCell;
 import org.openxmlformats.schemas.wordprocessingml.x2006.main.CTPPrBase;
 
-import java.io.ByteArrayInputStream;
+import java.nio.file.Path;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.util.function.Consumer;
@@ -37,25 +41,26 @@ final class KnowledgeWordDocumentReader {
     private KnowledgeWordDocumentReader() {
     }
 
-    static void read(byte[] bytes, String format, Consumer<WordBlock> consumer) {
+    static void read(Path file, String format, Consumer<WordBlock> consumer) {
         try {
             if ("DOC".equals(format)) {
-                readDoc(bytes, consumer);
+                readDoc(file, consumer);
             } else {
-                KnowledgeOfficeArchive.validate(bytes, format);
-                readDocx(bytes, consumer);
+                KnowledgeOfficeArchive.validate(file, format);
+                readDocx(file, consumer);
             }
         } catch (InvalidDocumentException exception) {
             throw exception;
         } catch (EncryptedDocumentException exception) {
             throw new InvalidDocumentException("Word 文档已加密，无法建立索引");
-        } catch (IOException | RuntimeException exception) {
+        } catch (IOException | InvalidFormatException | RuntimeException exception) {
             throw new InvalidDocumentException(format + " 文档损坏或格式不受支持");
         }
     }
 
-    private static void readDoc(byte[] bytes, Consumer<WordBlock> consumer) throws IOException {
-        try (var document = new HWPFDocument(new ByteArrayInputStream(bytes))) {
+    private static void readDoc(Path file, Consumer<WordBlock> consumer) throws IOException {
+        try (var fs = new POIFSFileSystem(file.toFile(), true);
+             var document = new HWPFDocument(fs)) {
             Range body = document.getRange();
             int paragraphCount = body.numParagraphs();
             for (int index = 0; index < paragraphCount; index++) {
@@ -79,8 +84,9 @@ final class KnowledgeWordDocumentReader {
         return style == null ? 0 : headingStyleLevel(style.getName());
     }
 
-    private static void readDocx(byte[] bytes, Consumer<WordBlock> consumer) throws IOException {
-        try (var document = new XWPFDocument(new ByteArrayInputStream(bytes))) {
+    private static void readDocx(Path file, Consumer<WordBlock> consumer) throws IOException, InvalidFormatException {
+        try (var archive = OPCPackage.open(file.toFile(), PackageAccess.READ);
+             var document = new XWPFDocument(archive)) {
             if (!XWPFRelation.DOCUMENT.getContentType().equals(document.getPackagePart().getContentType())) {
                 throw new InvalidDocumentException("DOCX 文档损坏或格式不受支持");
             }

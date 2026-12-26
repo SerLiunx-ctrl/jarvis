@@ -80,6 +80,8 @@ public class AuthController {
             mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiResult.class)))
     @ApiResponse(responseCode = "401", description = "用户名或密码不正确", content = @Content(
             mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiResult.class)))
+    @ApiResponse(responseCode = "403", description = "账号已停用，业务码 2006", content = @Content(
+            mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiResult.class)))
     @ApiResponse(responseCode = "503", description = "登录会话服务暂不可用", content = @Content(
             mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiResult.class)))
     public ApiResult<TokenResponse> login(@RequestBody(required = false) Credentials credentials,
@@ -124,6 +126,8 @@ public class AuthController {
             mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiResult.class)),
             headers = @Header(name = HttpHeaders.WWW_AUTHENTICATE, description = "Bearer 认证响应头",
                     schema = @Schema(type = "string")))
+    @ApiResponse(responseCode = "403", description = "账号已停用，业务码 2006", content = @Content(
+            mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiResult.class)))
     @ApiResponse(responseCode = "404", description = "账号不存在", content = @Content(
             mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiResult.class)))
     @ApiResponse(responseCode = "503", description = "登录会话服务暂不可用", content = @Content(

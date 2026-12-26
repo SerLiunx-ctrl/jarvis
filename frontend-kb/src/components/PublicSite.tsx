@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
-import { ArrowRight, BookOpen, CodeXml, KeyRound, Layers3, LibraryBig, ListTree, Search } from 'lucide-react'
+import { ArrowRight, BookOpen, CodeXml, KeyRound, LibraryBig, ListTree, Search } from 'lucide-react'
 import { RouteLink } from '../navigation'
 import type { Navigate } from '../navigation'
 import { ApiDocumentationPanel } from './ApiDocumentationPanel'
-import './PublicSite.css'
+import { BrandLogo } from './BrandLogo'
 
 type PublicSiteProps = {
   page: 'home' | 'docs'
@@ -25,11 +25,11 @@ export function PublicSite({ page, signedIn, appearanceControl, navigate }: Publ
     <header className="public-header">
       <div className="public-header-inner public-container">
         <RouteLink className="public-brand" href="/" navigate={navigate} aria-label="Jarvis 知识库首页">
-          <span className="public-brand-icon"><Layers3 size={20} strokeWidth={2.15} aria-hidden="true" /></span>
-          <span>Jarvis</span>
+          <BrandLogo />
         </RouteLink>
         <nav className="public-nav" aria-label="公共导航">
           <RouteLink href="/" navigate={navigate} aria-current={page === 'home' ? 'page' : undefined}>首页</RouteLink>
+          <a href="/explore">知识广场</a>
           <RouteLink href="/docs" navigate={navigate} aria-current={page === 'docs' ? 'page' : undefined}>接口文档</RouteLink>
         </nav>
         <div className="public-header-actions">

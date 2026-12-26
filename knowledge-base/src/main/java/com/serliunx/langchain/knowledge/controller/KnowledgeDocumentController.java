@@ -1,5 +1,6 @@
 package com.serliunx.langchain.knowledge.controller;
 
+import com.serliunx.langchain.framework.permission.RequirePermission;
 import com.serliunx.langchain.framework.common.web.ApiException;
 import com.serliunx.langchain.framework.common.web.ApiResult;
 import com.serliunx.langchain.framework.common.web.PageQuery;
@@ -65,7 +66,7 @@ public class KnowledgeDocumentController {
      * 向当前登录账号拥有的知识库上传文件并安排异步索引。
      *
      * @param knowledgeBaseId 通过表单字段提交的目标知识库标识
-     * @param file 通过 {@code file} 表单字段上传的 TXT、Markdown、DOC、DOCX、XLS、XLSX 或 PDF 文件
+     * @param file 通过 {@code file} 表单字段上传的 文字、演示文稿、表格、网页、结构化数据、PDF 或图片文件
      * @param chunkSizeCharacters 文档切片最多包含的字符数，省略时使用所属知识库的设置
      * @param chunkOverlapCharacters 相邻切片预留的重叠字符数，省略时使用所属知识库的设置
      * @return 包含新文档信息的响应
@@ -73,11 +74,12 @@ public class KnowledgeDocumentController {
      * @throws ApiException 文档级切片设置无效时抛出
      * @throws UncheckedIOException 无法读取上传文件时抛出
      */
+    @RequirePermission("document:upload")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "上传知识库文档",
             description = "通过 multipart/form-data 的 knowledgeBaseId 字段指定知识库，"
-                    + "通过 file 字段上传 UTF-8 的 TXT、Markdown，或未加密的 DOC、DOCX、XLS、XLSX 和 PDF 文件。"
+                    + "通过 file 字段上传 UTF-8 的 TXT、Markdown、CSV、JSON、XML、HTML，或未加密的 Word、Excel、PPT、PPTX、PDF、PNG 和 JPEG 文件。"
                     + "可在同一表单中指定本次文档的切片大小和重叠量。上传成功后返回待索引状态和有效索引设置。"
                     + "PDF 索引提取文本层，切片带页码。Excel 切片带工作表名称和单元格范围。",
             requestBody = @io.swagger.v3.oas.annotations.parameters.RequestBody(required = true, content = @Content(
@@ -119,11 +121,14 @@ public class KnowledgeDocumentController {
      * @param name 可选的文档名称搜索词
      * @param format 可选的文档格式
      * @param status 可选的索引状态
+     * @param sortBy 排序字段，默认 createdAt
+     * @param sortOrder 排序方向，默认 desc
      * @return 当前页的文档记录及总条数
      * @throws KnowledgeApiException 未找到当前账号拥有的指定知识库时抛出
      */
+    @RequirePermission("document:read")
     @GetMapping
-    @Operation(summary = "分页查询知识库文档", description = "支持组合筛选，按添加时间降序返回匹配的文档。")
+    @Operation(summary = "分页查询知识库文档", description = "支持组合筛选，默认按添加时间降序返回匹配的文档。")
     @ApiResponse(responseCode = "200", description = "知识库文档分页结果", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "400", description = "知识库标识、分页或筛选参数无效", content = @Content(
             mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiResult.class)))
@@ -137,13 +142,17 @@ public class KnowledgeDocumentController {
             @RequestParam(name = "size", defaultValue = "" + PageQuery.DEFAULT_SIZE) int size,
             @Parameter(description = "按文档名称模糊筛选，忽略大小写")
             @RequestParam(name = "name", required = false) String name,
-            @Parameter(description = "文档格式", schema = @Schema(allowableValues = {"TXT", "MARKDOWN", "DOC", "DOCX", "XLS", "XLSX", "PDF"}))
+            @Parameter(description = "文档格式", schema = @Schema(allowableValues = {"TXT", "MARKDOWN", "DOC", "DOCX", "XLS", "XLSX", "PDF", "PNG", "JPEG", "PPT", "PPTX", "CSV", "JSON", "XML", "HTML"}))
             @RequestParam(name = "format", required = false) String format,
             @Parameter(description = "索引状态", schema = @Schema(allowableValues = {"PENDING", "PROCESSING", "READY", "FAILED"}))
-            @RequestParam(name = "status", required = false) String status) {
+            @RequestParam(name = "status", required = false) String status,
+            @Parameter(description = "排序字段", schema = @Schema(allowableValues = {"fileName", "format", "sizeBytes", "chunkCount", "status", "createdAt"}))
+            @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
+            @Parameter(description = "排序方向", schema = @Schema(allowableValues = {"asc", "desc"}))
+            @RequestParam(name = "sortOrder", defaultValue = "desc") String sortOrder) {
         UUID ownerAccountId = SessionContext.requireAccountId();
         return ApiResult.success(knowledgeDocumentService.list(ownerAccountId, knowledgeBaseId, new PageQuery(page, size),
-                name, format, status), "查询成功");
+                name, format, status, sortBy, sortOrder), "查询成功");
     }
 
     /**
@@ -154,6 +163,7 @@ public class KnowledgeDocumentController {
      * @return 包含文档详情的响应
      * @throws KnowledgeApiException 知识库不存在或未找到其中的指定文档时抛出
      */
+    @RequirePermission("document:read")
     @GetMapping("/detail")
     @Operation(summary = "查询知识库文档详情",
             description = "通过 indexProgress 查询当前任务的阶段、已向量化切片数、总数和更新时间。"
@@ -177,6 +187,7 @@ public class KnowledgeDocumentController {
      * @return 文档元数据和待索引状态
      * @throws KnowledgeApiException 文档不可访问或已有索引任务时抛出
      */
+    @RequirePermission("kb:rebuild")
     @PostMapping(path = "/reindex", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.ACCEPTED)
     @Operation(summary = "重试或重建文档索引",
@@ -202,6 +213,7 @@ public class KnowledgeDocumentController {
      * @return 业务数据为 {@code null} 的成功响应
      * @throws KnowledgeApiException 知识库不存在或未找到其中的指定文档时抛出
      */
+    @RequirePermission("document:delete")
     @DeleteMapping
     @Operation(summary = "移除知识库文档引用", description = "清理当前知识库中的引用和切片，保留账号原文件。")
     @ApiResponse(responseCode = "200", description = "文档删除成功，响应中的 data 为 null", useReturnTypeSchema = true)
@@ -225,6 +237,7 @@ public class KnowledgeDocumentController {
      * @param request 知识库标识、文件标识及可选的切片参数
      * @return 新建的知识库文档信息
      */
+    @RequirePermission("document:upload")
     @PostMapping(path = "/link", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "将已有文件加入知识库")

@@ -1,5 +1,6 @@
 package com.serliunx.langchain.knowledge.index;
 
+import com.serliunx.langchain.knowledge.service.ModelApiCode;
 import com.serliunx.langchain.framework.common.web.ApiException;
 import com.serliunx.langchain.knowledge.index.KnowledgeDocumentChunker.InvalidDocumentException;
 import com.serliunx.langchain.knowledge.index.KnowledgeDocumentChunker.TextChunk;
@@ -10,7 +11,9 @@ import com.serliunx.langchain.knowledge.mapper.KnowledgeFileMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.scheduling.annotation.Scheduled;
+import com.serliunx.langchain.knowledge.service.ResourceQuotaCode;
+import com.serliunx.langchain.knowledge.service.AdministrationCode;
+import com.serliunx.langchain.knowledge.service.WorkloadService;
 import org.springframework.stereotype.Component;
 import org.springframework.util.Assert;
 import org.springframework.util.unit.DataSize;
@@ -33,7 +36,6 @@ import java.util.List;
 @ConditionalOnProperty(prefix = "jarvis.knowledge.index", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class KnowledgeDocumentIndexer {
 
-    private static final int DEFAULT_DOCUMENT_BYTE_LIMIT = 10 * 1024 * 1024;
     private static final long MAX_VECTOR_ELEMENTS = 24_000_000;
     private static final Duration FIRST_RETRY_DELAY = Duration.ofSeconds(30);
     private static final Duration SUBSEQUENT_RETRY_DELAY = Duration.ofMinutes(2);
@@ -41,25 +43,23 @@ public class KnowledgeDocumentIndexer {
     private final KnowledgeDocumentIndexRepository repository;
     private final KnowledgeDocumentStorage storage;
     private final KnowledgeFileMapper fileMapper;
-    private final KnowledgeDocumentChunker chunker;
-    private final KnowledgeEmbeddingClient embeddingClient;
+    private final IndexIntelligence intelligence;
     private final KnowledgeDocumentIndexProperties properties;
     private final int maxDocumentBytes;
+    private final WorkloadService workload;
 
     KnowledgeDocumentIndexer(KnowledgeDocumentIndexRepository repository, KnowledgeDocumentStorage storage,
-                              KnowledgeFileMapper fileMapper,
-                              KnowledgeDocumentChunker chunker, KnowledgeEmbeddingClient embeddingClient,
+                              KnowledgeFileMapper fileMapper, WorkloadService workload,
+                              IndexIntelligence intelligence,
                               KnowledgeDocumentIndexProperties properties, KnowledgeEmbeddingProperties embeddingProperties,
-                              @Value("${spring.servlet.multipart.max-file-size:10MB}") DataSize uploadLimit) {
+                              @Value("${spring.servlet.multipart.max-file-size:200MB}") DataSize uploadLimit) {
         this.repository = repository;
+        this.workload = workload;
         this.storage = storage;
         this.fileMapper = fileMapper;
-        this.chunker = chunker;
-        this.embeddingClient = embeddingClient;
+        this.intelligence = intelligence;
         this.properties = properties;
-        long uploadBytes = uploadLimit.toBytes();
-        this.maxDocumentBytes = uploadBytes < 0 ? DEFAULT_DOCUMENT_BYTE_LIMIT
-                : (int) Math.min(uploadBytes, Integer.MAX_VALUE - 1L);
+        this.maxDocumentBytes = KnowledgeDocumentInput.limit(uploadLimit);
         Duration requestTimeout = embeddingProperties.connectTimeout().plus(embeddingProperties.readTimeout());
         Assert.isTrue(properties.claimLease().compareTo(requestTimeout) > 0,
                 "索引任务租约须长于向量请求的连接与读取超时之和");
@@ -68,7 +68,6 @@ public class KnowledgeDocumentIndexer {
     /**
      * 轮询待索引任务，在本轮处理上限内顺序执行领取、切分、向量化和发布。
      */
-    @Scheduled(fixedDelayString = "${jarvis.knowledge.index.poll-interval:3s}")
     public void poll() {
         try {
             for (int index = 0; index < properties.maxDocumentsPerPoll(); index++) {
@@ -84,12 +83,17 @@ public class KnowledgeDocumentIndexer {
     }
 
     private void process(Claim claim) {
-        try {
+        try (var lease = workload.heartbeat(claim.documentId(), claim.claimId(), false)) {
             index(claim);
         } catch (InvalidDocumentException exception) {
             recordFailure(claim, exception.getMessage(), false);
         } catch (ApiException exception) {
-            recordFailure(claim, exception.getReason(), false);
+            if (exception.apiCode() == AdministrationCode.BUSY || exception.apiCode() == ModelApiCode.CAPACITY) {
+                repository.defer(claim, Instant.now());
+            } else {
+                recordFailure(claim, exception.getReason(), exception.apiCode() == AdministrationCode.UNAVAILABLE
+                        || exception.apiCode() == ModelApiCode.UNAVAILABLE);
+            }
         } catch (NoSuchFileException exception) {
             recordFailure(claim, "找不到文档原文件", false);
         } catch (IOException exception) {
@@ -99,7 +103,8 @@ public class KnowledgeDocumentIndexer {
         } catch (RuntimeException exception) {
             log.warn("处理文档索引失败，文档标识为 {}，异常类型为 {}", claim.documentId(),
                     exception.getClass().getSimpleName());
-            recordFailure(claim, "建立文档索引失败", true);
+            var quota = ResourceQuotaCode.detect(exception);
+            recordFailure(claim, quota == null ? "建立文档索引失败" : quota.getReason(), quota == null);
         }
     }
 
@@ -113,15 +118,16 @@ public class KnowledgeDocumentIndexer {
         if (sourceFile == null) {
             return;
         }
-        List<TextChunk> textChunks;
-        try (var source = storage.openFile(sourceFile.getOwnerAccountId(), sourceFile.getId(),
+        var config = intelligence.settings(claim.knowledgeBaseId());
+        var profile = snapshot.embeddingProfile();
+        List<TextChunk> textChunks = repository.curated(claim.documentId());
+        if (textChunks.isEmpty()) try (var source = storage.openFile(sourceFile.getOwnerAccountId(), sourceFile.storageId(),
                 sourceFile.getLegacyKnowledgeBaseId(), sourceFile.getStorageBucket())) {
-            textChunks = chunker.split(source, claim.format(), maxDocumentBytes, snapshot.chunkSizeCharacters(),
-                    snapshot.chunkOverlapCharacters(), properties.maxChunksPerDocument(),
-                    () -> advance(claim, KnowledgeIndexStage.CHUNKING, 0, null));
+            textChunks = intelligence.split(sourceFile.getOwnerAccountId(), config, profile, source, claim.format(), maxDocumentBytes, snapshot.chunkSizeCharacters(),
+                    snapshot.chunkOverlapCharacters(),
+                    () -> advance(claim, KnowledgeIndexStage.CHUNKING, 0, null),claim.documentId(),claim.claimId());
         }
 
-        var profile = snapshot.embeddingProfile();
         if ((long) textChunks.size() * profile.dimensions() > MAX_VECTOR_ELEMENTS) {
             recordFailure(claim, "文档片段与向量维度组合超出索引容量", false);
             return;
@@ -131,6 +137,7 @@ public class KnowledgeDocumentIndexer {
         if (!advance(claim, KnowledgeIndexStage.EMBEDDING, 0, totalChunks)) {
             return;
         }
+        var incremental = intelligence.prepare(config, claim.documentId(), profile, claim.embeddingInputVersion());
         List<Chunk> indexed = new ArrayList<>(totalChunks);
         for (int start = 0; start < totalChunks; ) {
             int end = start + Math.min(properties.embeddingBatchSize(), totalChunks - start);
@@ -139,7 +146,7 @@ public class KnowledgeDocumentIndexer {
                     .map(chunk -> KnowledgeEmbeddingInput.document(claim.embeddingInputVersion(), profile.model(),
                             chunk.headingPath(), chunk.content()))
                     .toList();
-            List<float[]> vectors = embeddingClient.embed(profile, inputs);
+            List<float[]> vectors = incremental.vectors(inputs);
             for (int offset = 0; offset < batch.size(); offset++) {
                 TextChunk source = batch.get(offset);
                 indexed.add(new Chunk(start + offset, source.content(), source.headingPath(), vectors.get(offset),

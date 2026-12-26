@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { CircleAlert, CircleCheck, FileText, LoaderCircle, UploadCloud, X } from 'lucide-react'
 import { DOCUMENT_FILE_ACCEPT, isSupportedDocumentFile } from '../api'
 import './FileUploadQueue.css'
+import { startUpload } from './uploadActivity'
+import { quotaValue, useAccount } from '../access'
 
 type QueueEntry = {
   id: number
@@ -59,12 +61,15 @@ export function useFileUploadQueue() {
     const uploaded: T[] = []
     try {
       for (const [index, entry] of batch.entries()) {
+        const report = startUpload(entry.file.name, batch.length)
         updateEntry(entry.id, 'uploading')
         try {
           uploaded.push(await send(entry.file))
+          report('已上传',index+1)
           if (!mounted.current) return
           updateEntry(entry.id, 'uploaded')
         } catch (cause) {
+          report('上传失败',index+1)
           if (!mounted.current) return
           updateEntry(entry.id, 'failed', cause instanceof Error ? cause.message : '上传失败，请重试')
         }
@@ -107,6 +112,9 @@ function formatFileSize(bytes: number) {
 export function FileUploadPicker({ queue }: { queue: ReturnType<typeof useFileUploadQueue> }) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
+  const { limits, usage, permissions } = useAccount()
+  const remaining = limits.storageBytes === -1 ? -1
+    : Math.max(0, limits.storageBytes - usage.storageBytes - (usage.reservedStorageBytes ?? 0))
 
   return <div className="file-upload-picker">
     <div className={`file-upload-dropzone${dragging ? ' file-upload-dropzone--active' : ''}`}
@@ -129,7 +137,10 @@ export function FileUploadPicker({ queue }: { queue: ReturnType<typeof useFileUp
       <span className="file-upload-icon"><UploadCloud size={20} aria-hidden="true" /></span>
       <div className="file-upload-instructions">
         <strong>{queue.entries.length ? `已选择 ${queue.entries.length} 个文件` : '将文件拖到此处'}</strong>
-        <span>可多选，支持 TXT、Markdown、Word、Excel 和 PDF</span>
+        <span>可多选，支持 TXT、Markdown、Word、Excel、PPT、CSV、JSON、XML、HTML、PDF、PNG 和 JPEG</span>
+        <span>单文件上限 {quotaValue('fileBytes', limits.fileBytes)} · 剩余空间 {quotaValue('storageBytes', remaining)}</span>
+        {(!permissions.includes('document:ocr') || limits.dailyOcrPages === 0) &&
+          <span>文字识别未开放，图片和扫描件无法生成文字索引。</span>}
       </div>
       <button type="button" className="button secondary" disabled={queue.busy} onClick={() => input.current?.click()}>
         {queue.entries.length ? '继续添加' : '选择文件'}

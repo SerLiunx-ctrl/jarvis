@@ -33,6 +33,7 @@ public class KnowledgeDocumentChunkEntity {
     private Integer pageNumber;
     private String sheetName;
     private String cellRange;
+    private Boolean disabled;
 
     @TableField(jdbcType = JdbcType.OTHER, typeHandler = PgVectorTypeHandler.class)
     private float[] embedding;

@@ -23,8 +23,9 @@ spring:
       database: 0
   servlet:
     multipart:
-      max-file-size: "${JARVIS_KB_MAX_FILE_SIZE:10MB}"
-      max-request-size: "${JARVIS_KB_MAX_UPLOAD_SIZE:11MB}"
+      max-file-size: "${JARVIS_KB_MAX_FILE_SIZE:200MB}"
+      max-request-size: "${JARVIS_KB_MAX_UPLOAD_SIZE:201MB}"
+      file-size-threshold: 0B
 
 logging:
   level:
@@ -43,6 +44,13 @@ springdoc:
     urls-primary-name: 知识库开放接口
 
 jarvis:
+  admin:
+    bootstrap-account-id: "${JARVIS_ADMIN_BOOTSTRAP_ACCOUNT_ID:}"
+  workload:
+    search-limit: ${JARVIS_SEARCH_CONCURRENCY:32}
+    index-limit: ${JARVIS_INDEX_CONCURRENCY:8}
+    model-limit: ${JARVIS_MODEL_CONCURRENCY:4}
+    key-prefix: "${JARVIS_WORKLOAD_PREFIX:jarvis:knowledge-base:workload:}"
   s3:
     enabled: "${JARVIS_S3_ENABLED:true}"
     endpoint: "${JARVIS_S3_ENDPOINT:https://rustfs-api.serliunx.com}"

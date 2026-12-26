@@ -39,11 +39,12 @@ export interface TokenResponse {
 }
 
 export type EmbeddingProvider = 'ollama' | 'openai-compatible'
-export type DocumentFormat = 'TXT' | 'MARKDOWN' | 'DOC' | 'DOCX' | 'XLS' | 'XLSX' | 'PDF'
-const DOCUMENT_EXTENSIONS = ['.txt', '.md', '.markdown', '.doc', '.docx', '.xls', '.xlsx', '.pdf']
+export type DocumentFormat = 'TXT' | 'MARKDOWN' | 'DOC' | 'DOCX' | 'XLS' | 'XLSX' | 'PDF' | 'PNG' | 'JPEG' | 'PPT' | 'PPTX' | 'CSV' | 'JSON' | 'XML' | 'HTML'
+const DOCUMENT_EXTENSIONS = ['.txt', '.md', '.markdown', '.doc', '.docx', '.xls', '.xlsx', '.pdf', '.png', '.jpg', '.jpeg', '.ppt', '.pptx', '.csv', '.json', '.xml', '.htm', '.html']
 export const DOCUMENT_FILE_ACCEPT = DOCUMENT_EXTENSIONS.join(',')
 export const DOCUMENT_FORMAT_LABELS: Record<DocumentFormat, string> = {
-  TXT: 'TXT', MARKDOWN: 'Markdown', DOC: 'DOC', DOCX: 'DOCX', XLS: 'XLS', XLSX: 'XLSX', PDF: 'PDF',
+  TXT: 'TXT', MARKDOWN: 'Markdown', DOC: 'DOC', DOCX: 'DOCX', XLS: 'XLS', XLSX: 'XLSX', PDF: 'PDF', PNG: 'PNG', JPEG: 'JPEG',
+  PPT: 'PPT', PPTX: 'PPTX', CSV: 'CSV', JSON: 'JSON', XML: 'XML', HTML: 'HTML',
 }
 
 export function isSupportedDocumentFile(name: string) {
@@ -53,7 +54,7 @@ export function isSupportedDocumentFile(name: string) {
 export type DocumentStatus = 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED'
 
 export interface KnowledgeDocumentIndexProgress {
-  stage: 'QUEUED' | 'PARSING' | 'CHUNKING' | 'EMBEDDING' | 'PUBLISHING' | 'COMPLETED' | 'FAILED'
+  stage: 'QUEUED' | 'PAUSED' | 'CANCELLED' | 'PARSING' | 'CHUNKING' | 'EMBEDDING' | 'PUBLISHING' | 'COMPLETED' | 'FAILED'
   processedChunks: number
   totalChunks: number | null
   updatedAt: string | null
@@ -70,6 +71,7 @@ export interface KnowledgeIndexSettings {
 export interface KnowledgeBaseRequest extends Partial<KnowledgeIndexSettings> {
   name: string
   fileIds?: string[]
+  processing?: import('./components/ProcessingTemplates').ProcessingRules
 }
 
 export interface KnowledgeBaseUpdateRequest extends Partial<KnowledgeBaseRequest> {
@@ -139,9 +141,18 @@ export interface AccountFileResponse {
   updatedAt: string
   referenceCount: number
   references: KnowledgeFileReference[]
+  folder: string
+  tags: string[]
+  currentVersion: number
+  sha256: string | null
 }
 
 export interface KnowledgeDocumentResponse {
+  reviewState?: string
+  priority?: number
+  indexedVersion?: number
+  latestVersion?: number
+  outdated?: boolean
   id: string
   knowledgeBaseId: string
   fileId: string
@@ -184,6 +195,9 @@ export interface KnowledgeSearchRequest {
 }
 
 export interface KnowledgeSearchMatch extends DocumentChunkSource {
+  indexedVersion?: number
+  latestVersion?: number
+  outdated?: boolean
   chunkId: string
   content: string
   similarity: number
@@ -306,11 +320,11 @@ function isApiResult(value: unknown): value is ApiResult<unknown> {
   )
 }
 
-async function request<T>(
+export async function request<T>(
   path: string,
   { token, method = 'GET', query, json, form, binary }: RequestOptions = {},
 ): Promise<T> {
-  const headers = new Headers({ Accept: binary ? 'application/octet-stream, application/json' : 'application/json' })
+  const headers = new Headers({ Accept: binary ? 'application/octet-stream, application/zip, application/json' : 'application/json' })
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)
   }
@@ -337,6 +351,13 @@ async function request<T>(
   if (binary && response.ok) return await response.blob() as T
 
   const result: unknown = await response.json().catch(() => null)
+  if (token && response.status === 403 && typeof window !== 'undefined') {
+    if (isApiResult(result) && result.code === 2006) {
+      window.dispatchEvent(new CustomEvent('jarvis:account-disabled', { detail: token }))
+    } else if (path !== '/account/access') {
+      window.dispatchEvent(new CustomEvent('jarvis:access-changed', { detail: token }))
+    }
+  }
   if (!isApiResult(result)) {
     throw new ApiError(
       response.ok ? '知识库服务返回了无法识别的响应' : fallbackMessage(response.status),
@@ -427,7 +448,7 @@ export const api = {
     return request<null>('/applications', { token, method: 'DELETE', query: { appId } })
   },
 
-  listFiles(token: string, query?: PageQuery & { name?: string; format?: DocumentFormat; referenced?: boolean }) {
+  listFiles(token: string, query?: PageQuery & { sortBy?: string; sortOrder?: string; name?: string; format?: DocumentFormat; referenced?: boolean; folder?: string; tag?: string; sha256?: string }) {
     return request<PageResult<AccountFileResponse>>(FILES, { token, query: { ...query } })
   },
 
@@ -459,7 +480,7 @@ export const api = {
     })
   },
 
-  listDocuments(token: string, knowledgeBaseId: string, query?: PageQuery & { name?: string; format?: DocumentFormat; status?: DocumentStatus }) {
+  listDocuments(token: string, knowledgeBaseId: string, query?: PageQuery & { sortBy?: string; sortOrder?: string; name?: string; format?: DocumentFormat; status?: DocumentStatus }) {
     return request<PageResult<KnowledgeDocumentResponse>>(DOCUMENTS, {
       token,
       query: { ...query, knowledgeBaseId },

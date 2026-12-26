@@ -10,6 +10,8 @@ import com.serliunx.langchain.knowledge.index.KnowledgeDocumentIndexRepository.E
 import com.serliunx.langchain.knowledge.index.KnowledgeDocumentIndexer;
 import com.serliunx.langchain.knowledge.index.KnowledgeIndexStage;
 import com.serliunx.langchain.knowledge.metrics.KnowledgeSearchMetricsRecorder;
+import com.serliunx.langchain.knowledge.service.ApplicationWebhookService;
+import com.serliunx.langchain.knowledge.service.impl.ApplicationWebhookDispatcher;
 import com.sun.net.httpserver.HttpServer;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -37,6 +39,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -79,6 +82,7 @@ import static org.assertj.core.api.Assertions.within;
         "jarvis.s3.enabled=false",
         "jarvis.knowledge.document-storage-bucket=",
         "jarvis.knowledge.index.enabled=false",
+        "jarvis.knowledge.search.monitor-initial-delay=1h",
         "jarvis.knowledge.index.max-documents-per-poll=3"
 })
 @DirtiesContext
@@ -108,6 +112,8 @@ class AuthHttpTest {
     private static final String OPEN_KNOWLEDGE_BASES = "/api/open/v1/knowledge-bases";
     private static final String OPEN_DOCUMENTS = OPEN_KNOWLEDGE_BASES + "/documents";
     private static final String OPEN_SEARCH = OPEN_KNOWLEDGE_BASES + "/search";
+    private static final String FLOWS = "/api/workflows";
+    private static final String VERSIONS = "/api/library-versions";
     private static final String SEARCH_MODEL = "test-search-model";
     private static final String ALTERNATE_MODEL = "test-alternate-model";
     private static final String EMBEDDING_FAILURE_QUESTION = "向量服务不可用测试";
@@ -128,6 +134,9 @@ class AuthHttpTest {
     static void configureTestEnvironment(DynamicPropertyRegistry properties) throws IOException {
         embeddingStub = startEmbeddingStub();
         String embeddingUrl = "http://127.0.0.1:" + embeddingStub.getAddress().getPort();
+        properties.add("jarvis.webhook.secret", () -> SCHEMA);
+        properties.add("jarvis.webhook.local-url", () -> embeddingUrl + "/webhook");
+        properties.add("jarvis.webhook.interval", () -> "1h");
         properties.add("spring.datasource.url", () -> DATABASE_URL);
         properties.add("spring.datasource.username", () -> DATABASE_USER);
         properties.add("spring.datasource.password", () -> DATABASE_PASSWORD);
@@ -156,7 +165,10 @@ class AuthHttpTest {
     }
 
     @AfterAll
-    static void removeTestSchema() throws SQLException {
+    static void removeTestSchema(@Autowired ApplicationContext context) throws SQLException {
+        // 先停止测试上下文的定时任务，避免删除隔离模式时还有工作线程轮询任务表。
+        context.getBeansOfType(org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler.class)
+                .values().forEach(scheduler -> scheduler.shutdown());
         if (embeddingStub != null) {
             embeddingStub.stop(0);
         }
@@ -665,6 +677,48 @@ class AuthHttpTest {
     }
 
     @Test
+    void protectsPublicationRevisionsAndRecyclesOwnedContent() throws Exception {
+        var owner = registerAndLogin("workspace_review");
+        var other = registerAndLogin("workspace_guest");
+        var library = createDocumentKnowledgeBase(owner);
+        String path = "/api/workspace/";
+        assertEnvelope(send(applicationRequest("PUT", path + "publication", owner,
+                Map.of("knowledgeBaseId", library, "required", true))), 200, 200);
+        var bytes = "文档审批与原件".getBytes(UTF_8);
+        var uploaded = assertEnvelope(send(documentUpload(library, owner, "审核.txt", "text/plain", bytes)), 201, 200);
+        String document = uploaded.read("$.data.id"), file = uploaded.read("$.data.fileId");
+        assertThat(uploaded.<String>read("$.data.reviewState")).isEqualTo("DRAFT");
+        String reviews = path + "reviews" + knowledgeBaseQuery(library);
+        assertEnvelope(send(authenticatedRequest(reviews, other).GET().build()), 404, 3002);
+        var row = assertEnvelope(send(authenticatedRequest(reviews, owner).GET().build()), 200, 200);
+        var submit = applicationRequest("POST", path + "reviews", owner, Map.of("knowledgeBaseId", library,
+                "documentId", document, "revision", row.<String>read("$.data.records[0].revision"), "action", "SUBMIT"));
+        assertEnvelope(send(submit), 200, 200);
+        assertEnvelope(send(submit), 409, 8002);
+        String trash = path + "trash";
+        var remove = applicationRequest("POST", trash, owner, Map.of("kind", "FILE", "ids", List.of(file)));
+        assertEnvelope(send(remove), 409, 6002);
+        assertEnvelope(send(applicationRequest("POST", trash, owner,
+                Map.of("kind", "DOCUMENT", "knowledgeBaseId", library, "ids", List.of(document)))), 200, 200);
+        assertEnvelope(send(remove), 200, 200);
+        var items = assertEnvelope(send(authenticatedRequest(trash, owner).GET().build()), 200, 200);
+        List<String> entries = items.read("$.data.records[*].id");
+        assertThat(entries).hasSize(2);
+        var restore = Map.of("action", "RESTORE", "entryIds", entries);
+        assertEnvelope(send(applicationRequest("POST", trash + "/resolve", other, restore)), 404, 8004);
+        assertEnvelope(send(applicationRequest("POST", trash + "/resolve", owner, restore)), 200, 200);
+        var original = path + "original" + documentQuery(library, document) + "&version=1";
+        assertEnvelope(send(authenticatedRequest(original, other).GET().build()), 404, 3002);
+        assertThat(send(authenticatedRequest(original, owner).GET().build()).body()).isEqualTo(new String(bytes, UTF_8));
+        assertEnvelope(send(applicationRequest("POST", trash, owner,
+                Map.of("kind", "LIBRARY", "ids", List.of(library)))), 200, 200);
+        assertEnvelope(send(remove), 200, 200);
+        var all = assertEnvelope(send(authenticatedRequest(trash, owner).GET().build()), 200, 200);
+        assertEnvelope(send(applicationRequest("POST", trash + "/resolve", owner,
+                Map.of("action", "PURGE", "entryIds", all.<List<String>>read("$.data.records[*].id")))), 200, 200);
+    }
+
+    @Test
     void unlinksDocumentsOnlyForTheKnowledgeBaseOwnerAndRetainsOriginalFiles() throws Exception {
         String ownerToken = registerAndLogin("document_owner");
         String otherToken = registerAndLogin("document_other");
@@ -685,6 +739,7 @@ class AuthHttpTest {
         Map<String, Object> metadata = created.read("$.data");
         assertThat(metadata).containsOnlyKeys("id", "knowledgeBaseId", "fileId", "fileName", "format", "sizeBytes", "status",
                         "createdAt", "indexAttempts", "chunkCount", "indexedAt", "indexError", "indexProgress", "embeddingProvider",
+                        "indexedVersion", "latestVersion", "outdated", "reviewState", "priority",
                         "embeddingModel", "embeddingDimensions", "chunkSizeCharacters", "chunkOverlapCharacters")
                 .containsEntry("knowledgeBaseId", knowledgeBaseId)
                 .containsEntry("fileName", "notes.txt")
@@ -754,6 +809,80 @@ class AuthHttpTest {
     }
 
     @Test
+    void rejectsPartialFileRemovalAndIsolatesLibraryStatistics() throws Exception {
+        String token = registerAndLogin("workspace_owner");
+        String other = registerAndLogin("workspace_other");
+        byte[] data = "验证整批删除时的事务回滚".getBytes(UTF_8);
+        String first = uploadAccountFile(token, "first.txt", "text/plain", data).read("$.data.id");
+        String second = uploadAccountFile(token, "second.txt", "text/plain", data).read("$.data.id");
+        var ids = List.of(first, second).stream().map(UUID::fromString).sorted().map(UUID::toString).toList();
+        String library = createDocumentKnowledgeBase(token);
+        String summary = "/api/workspace/library" + knowledgeBaseQuery(library);
+        String batch = ACCOUNT_FILES + "/batch?fileIds=" + String.join(",", ids);
+        var link = applicationRequest("POST", DOCUMENTS + "/batch", token, Map.of(
+                "knowledgeBaseId", library, "ids", List.of(ids.getLast()), "action", "LINK"));
+        assertEnvelope(send(link), 200, 200);
+        assertEnvelope(send(authenticatedRequest(summary, other).GET().build()), 404, 3002);
+        assertEnvelope(send(authenticatedRequest(batch, other).DELETE().build()), 404, 6001);
+        var totals = assertEnvelope(send(authenticatedRequest(summary, token).GET().build()), 200, 200);
+        assertThat(totals.<Number>read("$.data.bytes").longValue()).isEqualTo(data.length);
+        assertThat(totals.<Number>read("$.data.documents").longValue()).isOne();
+        assertEnvelope(send(authenticatedRequest(batch, token).DELETE().build()), 409, 6002);
+        for (String id : ids) assertThat(Files.readAllBytes(accountFileDirectory(token).resolve(id))).isEqualTo(data);
+        assertEnvelope(send(authenticatedRequest(KNOWLEDGE_BASES + knowledgeBaseQuery(library), token)
+                .DELETE().build()), 200, 200);
+        assertEnvelope(send(authenticatedRequest(batch, token).DELETE().build()), 200, 200);
+        for (String id : ids) assertThat(accountFileDirectory(token).resolve(id)).doesNotExist();
+    }
+
+    @Test
+    void switchesOnlyUnchangedSnapshotsAndStopsExpiredRebuilds(@Autowired JdbcTemplate database,
+                                                                @Autowired ApplicationContext context) throws Exception {
+        String token = registerAndLogin("rebuild_workspace");
+        String library = createDocumentKnowledgeBase(token);
+        String document = uploadSearchDocument(library, token, "reference.md");
+        UUID documentId = UUID.fromString(document);
+        database.update("UPDATE knowledge_document SET next_attempt_at='2000-01-01' WHERE id=?", documentId);
+        runDocumentIndex(context, document);
+        var factory = context.getAutowireCapableBeanFactory();
+        var worker = (com.serliunx.langchain.knowledge.index.KnowledgeRebuildWorker) factory.autowire(
+                com.serliunx.langchain.knowledge.index.KnowledgeRebuildWorker.class,
+                AutowireCapableBeanFactory.AUTOWIRE_CONSTRUCTOR, false);
+        factory.autowireBean(worker);
+        var submit = applicationRequest("POST", KNOWLEDGE_BASES + "/rebuild", token, Map.of(
+                "knowledgeBaseId", library, "embeddingModel", "next-local-model", "embeddingDimensions", 3));
+        var read = authenticatedRequest(DOCUMENTS + "/chunks/manage" + documentQuery(library, document), token).GET().build();
+        var original = assertEnvelope(send(read), 200, 200);
+        String chunk = original.read("$.data.chunks.records[0].id");
+        String revision = original.read("$.data.revision");
+        String pending = assertEnvelope(send(submit), 202, 200).read("$.data.id");
+        assertEnvelope(send(submit), 409, 1007);
+        var change = applicationRequest("POST", DOCUMENTS + "/chunks/manage", token, Map.of(
+                "knowledgeBaseId", library, "documentId", document, "revision", revision, "chunkId", chunk,
+                "action", "EDIT", "content", "人工修订后的内容"));
+        assertEnvelope(send(change), 200, 200);
+        assertEnvelope(send(change), 409, 1007);
+        worker.poll();
+        String statusSql = "SELECT status FROM knowledge_rebuild WHERE id=?";
+        assertThat(database.queryForObject(statusSql, String.class, UUID.fromString(pending))).isEqualTo("FAILED");
+        String modelSql = "SELECT embedding_model FROM knowledge_document WHERE id=?";
+        assertThat(database.queryForObject(modelSql, String.class, documentId)).isEqualTo(SEARCH_MODEL);
+        String expired = assertEnvelope(send(submit), 202, 200).read("$.data.id");
+        database.update("UPDATE knowledge_rebuild SET status='PROCESSING',item_attempts=3,lease_until=now()-interval '1 minute' WHERE id=?",
+                UUID.fromString(expired));
+        worker.poll();
+        assertThat(database.queryForObject(statusSql, String.class, UUID.fromString(expired))).isEqualTo("FAILED");
+        assertThat(database.queryForObject("SELECT count(*) FROM knowledge_rebuild_item WHERE job_id=?",
+                Integer.class, UUID.fromString(expired))).isZero();
+        assertEnvelope(send(submit), 202, 200);
+        worker.poll();
+        assertThat(database.queryForObject(modelSql, String.class, documentId)).isEqualTo("next-local-model");
+        var published = assertEnvelope(send(read), 200, 200);
+        assertThat(published.<String>read("$.data.chunks.records[0].content")).isEqualTo("人工修订后的内容");
+        assertThat(published.<String>read("$.data.chunks.records[0].id")).isEqualTo(chunk);
+    }
+
+    @Test
     void reusesAccountFilesAcrossKnowledgeBasesUntilTheirReferencesAreRemoved(@Autowired JdbcTemplate database,
                                                                               @Autowired ApplicationContext applicationContext) throws Exception {
         String owner = registerAndLogin("reusable_file_owner");
@@ -766,7 +895,9 @@ class AuthHttpTest {
         String fileQuery = "?fileId=" + fileId;
         Path payload = directory.resolve(fileId);
         assertThat(uploaded.<Map<String, Object>>read("$.data"))
-                .containsOnlyKeys("id", "fileName", "format", "sizeBytes", "createdAt", "updatedAt", "referenceCount", "references")
+                .containsOnlyKeys("id", "fileName", "format", "sizeBytes", "createdAt", "updatedAt", "referenceCount", "references",
+                        "folder", "tags", "currentVersion", "sha256")
+                .containsEntry("currentVersion", 1).containsEntry("tags", List.of()).containsEntry("folder", "")
                 .containsEntry("fileName", "guide.txt").containsEntry("format", "TXT")
                 .containsEntry("referenceCount", 0).containsEntry("references", List.of());
         assertThat(Files.readAllBytes(payload)).containsExactly(content);
@@ -812,7 +943,7 @@ class AuthHttpTest {
                 UPDATE knowledge_document SET created_at = TIMESTAMPTZ '1899-01-01 00:00:00+00',
                     next_attempt_at = TIMESTAMPTZ '1899-01-01 00:00:00+00' WHERE file_id = ?
                 """, UUID.fromString(fileId))).isEqualTo(2);
-        runDocumentIndex(applicationContext);
+        runDocumentIndex(applicationContext, firstDocumentId, secondDocumentId);
         String firstQuery = documentQuery(firstKnowledgeBaseId, firstDocumentId);
         String secondQuery = documentQuery(secondKnowledgeBaseId, secondDocumentId);
         for (String query : List.of(firstQuery, secondQuery)) {
@@ -1241,7 +1372,8 @@ class AuthHttpTest {
                 .containsExactly("完全匹配", "高相关", "部分相关", "正交", "低相关");
         assertThat(defaults.<Map<String, Object>>read("$.data.records[0]"))
                 .containsOnlyKeys("chunkId", "content", "similarity", "chunkIndex", "headingPath", "documentId", "fileName",
-                        "knowledgeBaseId", "knowledgeBaseName")
+                        "knowledgeBaseId", "knowledgeBaseName", "score", "ranks", "context",
+                        "scoreDetails", "indexedVersion", "latestVersion", "outdated")
                 .containsEntry("knowledgeBaseId", knowledgeBaseId)
                 .containsEntry("knowledgeBaseName", "文档测试知识库")
                 .containsEntry("chunkIndex", 2).containsEntry("headingPath", "说明 > 检索")
@@ -1335,10 +1467,9 @@ class AuthHttpTest {
         int loaded = SEARCH_CACHE_EMBEDDINGS.get();
         assertThat(loaded).isPositive();
         assertThat(original.<String>read("$.data.records[0].fileName")).isEqualTo("before.md");
-        assertThat(assertEnvelope(search(library, token, " " + SEARCH_CACHE_QUESTION + " ", 5), 200, 200).jsonString())
-                .isEqualTo(original.jsonString());
-        assertThat(assertEnvelope(openWrite(app, "POST", OPEN_SEARCH, query), 200, 200).jsonString())
-                .isEqualTo(original.jsonString());
+        assertThat(original.<String>read("$.data.cache")).isEqualTo("MISS");
+        assertCachedSearch(original, assertEnvelope(search(library, token, " " + SEARCH_CACHE_QUESTION + " ", 5), 200, 200));
+        assertCachedSearch(original, assertEnvelope(openWrite(app, "POST", OPEN_SEARCH, query), 200, 200));
         assertError(search(library, otherToken, SEARCH_CACHE_QUESTION, null), 404, 3002, "知识库不存在");
         assertThat(SEARCH_CACHE_EMBEDDINGS).hasValue(loaded);
         assertThat(redis.keys(SEARCH_CACHE_PREFIX + "*").stream().filter(key -> !existingKeys.contains(key)).toList())
@@ -1347,8 +1478,7 @@ class AuthHttpTest {
         assertEnvelope(search(library, token, SEARCH_CACHE_QUESTION, 1), 200, 200);
         assertThat(SEARCH_CACHE_EMBEDDINGS).hasValue(loaded + 1);
         var combined = assertEnvelope(multiSearch(token, List.of(library, secondLibrary), SEARCH_CACHE_QUESTION, 5), 200, 200);
-        assertThat(assertEnvelope(multiSearch(token, List.of(secondLibrary, library), SEARCH_CACHE_QUESTION, 5), 200, 200)
-                .jsonString()).isEqualTo(combined.jsonString());
+        assertCachedSearch(combined, assertEnvelope(multiSearch(token, List.of(secondLibrary, library), SEARCH_CACHE_QUESTION, 5), 200, 200));
         assertThat(SEARCH_CACHE_EMBEDDINGS).hasValue(loaded + 2);
 
         assertEnvelope(send(applicationRequest("PUT", ACCOUNT_FILES, token, Map.of("fileId", fileId, "fileName", "after.md"))),
@@ -1359,8 +1489,7 @@ class AuthHttpTest {
 
         assertEnvelope(send(applicationRequest("POST", DOCUMENTS + "/reindex", token,
                 Map.of("knowledgeBaseId", library, "documentId", documentId))), 202, 200);
-        assertThat(assertEnvelope(search(library, token, SEARCH_CACHE_QUESTION, null), 200, 200).jsonString())
-                .isEqualTo(renamed.jsonString());
+        assertCachedSearch(renamed, assertEnvelope(search(library, token, SEARCH_CACHE_QUESTION, null), 200, 200));
         assertThat(SEARCH_CACHE_EMBEDDINGS).hasValue(loaded + 3);
         publishTestChunks(database, repository, library, documentId, profile,
                 List.of(new Chunk(0, "最新索引切片", null, new float[]{1, 0, 0})));
@@ -1458,7 +1587,7 @@ class AuthHttpTest {
         assertThat(retried.<Map<String, Object>>read("$.data.indexProgress"))
                 .containsEntry("stage", "QUEUED").containsEntry("processedChunks", 0).containsEntry("totalChunks", null);
 
-        runDocumentIndex(context);
+        runDocumentIndex(context, documentId);
         var complete = assertEnvelope(send(detail), 200, 200);
         assertThat(complete.<Map<String, Object>>read("$.data"))
                 .containsEntry("status", "READY").containsEntry("indexAttempts", 1).containsEntry("indexError", null)
@@ -1519,14 +1648,14 @@ class AuthHttpTest {
         byte[] truncatedZip = {0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00};
         String brokenId = uploadWordDocument(knowledgeBaseId, token, "broken.docx", "DOCX", truncatedZip);
 
-        // 让本用例的文档立即可领取，并排在其他用例留下的待处理文档之前。
+        // 让本用例的文档立即可领取，跨账号仍按公平调度轮转。
         assertThat(database.update("""
                 UPDATE knowledge_document
                 SET created_at = TIMESTAMPTZ '1900-01-01 00:00:00+00',
                     next_attempt_at = TIMESTAMPTZ '1900-01-01 00:00:00+00'
                 WHERE knowledge_base_id = ?
                 """, UUID.fromString(knowledgeBaseId))).isEqualTo(3);
-        runDocumentIndex(applicationContext);
+        runDocumentIndex(applicationContext, legacyId, modernId, brokenId);
 
         for (String documentId : List.of(legacyId, modernId)) {
             var document = authenticatedRequest(DOCUMENTS + "/detail" + documentQuery(knowledgeBaseId, documentId), token);
@@ -1596,8 +1725,7 @@ class AuthHttpTest {
                     WHERE id = ?
                     """, UUID.fromString(id));
         }
-        runDocumentIndex(context);
-        runDocumentIndex(context);
+        runDocumentIndex(context, modern, legacy, pdf, scan);
 
         for (String id : List.of(modern, legacy)) {
             var excelChunks = getPage(DOCUMENTS + "/chunks" + documentQuery(knowledgeBaseId, id), token, 1, 20, 1);
@@ -1709,7 +1837,9 @@ class AuthHttpTest {
         assertError(send(documentUpload(knowledgeBaseId, token, "forged.xlsx", "application/octet-stream", text)),
                 400, 4001, "文档内容与 XLSX 格式不符");
         assertError(send(documentUpload(knowledgeBaseId, token, "report.png", "image/png", text)),
-                415, 4002, "仅支持 TXT、Markdown、DOC、DOCX、XLS、XLSX 和 PDF 文档");
+                400, 4001, "图片内容与格式不符");
+        assertError(send(documentUpload(knowledgeBaseId, token, "report.bmp", "image/bmp", text)),
+                415, 4002, "仅支持 TXT、Markdown、DOC、DOCX、XLS、XLSX、PDF、PNG、JPEG、PPT、PPTX、CSV、JSON、XML、HTML 文档");
         var oversized = send(documentUpload(knowledgeBaseId, token, "large.txt", "text/plain",
                 "x".repeat(64 * 1024 + 1).getBytes(UTF_8)));
         assertError(oversized, 413, 1008, "文件大小超过上传限制");
@@ -1793,10 +1923,31 @@ class AuthHttpTest {
         assertThat(updateSchema.<List<String>>read("$..required[*]")).contains("knowledgeBaseId");
         String searchOperation = "$.paths['" + SEARCH + "'].post";
         assertThat(specification.<Object>read(searchOperation + ".security[0].bearerAuth")).isNotNull();
+        for (String route : List.of("['/api/workflows/metadata'].put", "['/api/workflows/text'].put",
+                "['/api/workflows/tasks'].get", "['/api/workflows/tasks'].post", "['/api/workflows/notices'].get",
+                "['/api/library-versions/export'].get", "['/api/library-versions'].post")) {
+            assertThat(specification.<Object>read("$.paths" + route + ".security[0].bearerAuth")).isNotNull();
+        }
         var searchSchema = resolveSchema(specification,
                 specification.read(searchOperation + ".requestBody.content['application/json'].schema"));
         assertThat(searchSchema.<Map<String, Object>>read("$.properties"))
-                .containsKeys("knowledgeBaseId", "knowledgeBaseIds", "question", "topK");
+                .containsKeys("knowledgeBaseId", "knowledgeBaseIds", "question", "topK", "strategy", "filters");
+        var strategySchema = resolveSchema(specification, searchSchema.read("$.properties.strategy"));
+        assertThat(strategySchema.<Map<String, Object>>read("$.properties")).containsKeys(
+                "mode", "topK", "minScore", "vectorWeight", "keywordWeight", "titleWeight", "rerankModel", "contextWindow", "deduplicate");
+        var filterSchema = resolveSchema(specification, searchSchema.read("$.properties.filters"));
+        assertThat(filterSchema.<Map<String, Object>>read("$.properties")).containsKeys("documentIds", "formats", "tags", "from", "to");
+        for (String path : List.of("/strategy", "/evaluations", "/evaluations/history", "/graph")) {
+            assertThat(specification.<Object>read("$.paths['" + SEARCH + path + "'].get.security[0].bearerAuth")).isNotNull();
+        }
+        assertThat(specification.<Object>read("$.paths['" + SEARCH + "/evaluations/run'].post.security[0].bearerAuth")).isNotNull();
+        var output = resolveSchema(specification, specification.read(searchOperation + ".responses['200'].content['application/json'].schema"));
+        var result = resolveSchema(specification, output.read("$.properties.data"));
+        assertThat(result.<Map<String, Object>>read("$.properties"))
+                .containsKeys("records", "requestId", "elapsedMs", "cache", "libraries", "diagnostics");
+        var match = resolveSchema(specification, result.read("$.properties.records.items"));
+        assertThat(match.<Map<String, Object>>read("$.properties"))
+                .containsKeys("chunkId", "content", "documentId", "knowledgeBaseId", "similarity", "score", "ranks", "context");
         assertThat(searchSchema.<String>read("$.properties.knowledgeBaseId.format")).isEqualTo("uuid");
         assertThat(searchSchema.<String>read("$.properties.knowledgeBaseIds.items.format")).isEqualTo("uuid");
         assertThat(searchSchema.<List<String>>read("$.required")).contains("question").doesNotContain("knowledgeBaseId");
@@ -1825,18 +1976,703 @@ class AuthHttpTest {
     }
 
     @Test
+    void enforcesScopedApplicationControls(@Autowired JdbcTemplate database,
+                                          @Autowired KnowledgeDocumentIndexRepository repository) throws Exception {
+        String owner=registerAndLogin("scoped_controls");
+        String other=registerAndLogin("scoped_foreign");
+        String library=createDocumentKnowledgeBase(owner);
+        var app=issueOpenCredentials(owner,"范围测试",List.of(library));
+        String query=knowledgeBaseQuery(library);
+        String admin="?appId="+app.appId();
+        String controls=APPLICATIONS+"/controls";
+        String keys=APPLICATIONS+"/keys";
+        assertEnvelope(send(authenticatedRequest(controls+admin,other).GET().build()),404,8004);
+        var issued=assertEnvelope(send(applicationRequest("POST",keys,owner,
+                Map.of("appId",app.appId(),"name","迁移"))),201,200);
+        var extra=new OpenCredentials(app.appId(),issued.read("$.data.appKey"));
+        String keyId=issued.read("$.data.keyId");
+        assertThat(assertEnvelope(send(authenticatedRequest(keys+admin,owner).GET().build()),200,200)
+                .jsonString()).doesNotContain(extra.appKey());
+        String changes=OPEN_KNOWLEDGE_BASES+"/changes"+query;
+        var initial=assertEnvelope(send(openRequest(extra,changes).GET().build()),200,200);
+        int cursor=initial.read("$.data.nextCursor");
+        String first=uploadSearchDocument(library,owner,"public.md");
+        String second=uploadSearchDocument(library,owner,"internal.md");
+        var profile=new EmbeddingProfile("ollama",SEARCH_MODEL,3);
+        publishTestChunks(database,repository,library,first,profile,
+                List.of(new Chunk(0,"操作指南公开材料",null,new float[]{1,0,0})));
+        publishTestChunks(database,repository,library,second,profile,
+                List.of(new Chunk(0,"操作指南内部材料",null,new float[]{1,0,0})));
+        Map<String,Object> config=new java.util.HashMap<>();
+        config.put("appId",app.appId());
+        config.put("networks",List.of("192.0.2.0/24"));
+        config.put("strategy",Map.of("mode","KEYWORD"));
+        config.put("scopes",List.of(Map.of("knowledgeBaseId",library,"documentIds",List.of(first))));
+        assertEnvelope(send(applicationRequest("PUT",controls,owner,config)),200,200);
+        assertEnvelope(send(openRequest(extra,changes).header("X-Forwarded-For","192.0.2.10").GET().build()),401,5002);
+        config.put("networks",List.of("127.0.0.0/8","::1/128"));
+        assertEnvelope(send(applicationRequest("PUT",controls,owner,config)),200,200);
+        var feed=assertEnvelope(send(openRequest(extra,changes+"&cursor="+cursor+"&size=1").GET().build()),200,200);
+        assertThat(feed.<String>read("$.data.records[0].documentId")).isEqualTo(first);
+        assertThat(feed.jsonString()).doesNotContain(second);
+        assertThat(assertEnvelope(send(openRequest(app,OPEN_DOCUMENTS+query).GET().build()),200,200)
+                .<Integer>read("$.data.total")).isEqualTo(1);
+        assertEnvelope(send(openRequest(app,OPEN_DOCUMENTS+"/detail"+documentQuery(library,second)).GET().build()),404,4003);
+        assertEnvelope(send(openRequest(app,OPEN_DOCUMENTS+"/chunks"+documentQuery(library,second)).GET().build()),404,4003);
+        assertEnvelope(send(openRequest(app,OPEN_DOCUMENTS+documentQuery(library,second)).DELETE().build()),404,4003);
+        var request=Map.of("knowledgeBaseIds",List.of(library),"question","操作指南");
+        var response=openWrite(extra,"POST",OPEN_SEARCH,request);
+        var result=assertEnvelope(response,200,200);
+        assertThat(result.<String>read("$.data.records[0].documentId")).isEqualTo(first);
+        assertThat(result.jsonString()).doesNotContain(second);
+        assertThat(result.<String>read("$.data.libraries[0].strategy.mode")).isEqualTo("KEYWORD");
+        String trace=APPLICATIONS+"/trace"+admin+"&requestId="+response.headers().firstValue("X-Request-Id").orElseThrow();
+        var timeline=assertEnvelope(send(authenticatedRequest(trace,owner).GET().build()),200,200);
+        assertThat(timeline.jsonString()).contains(keyId).doesNotContain(extra.appKey(),"操作指南");
+        var hidden=openWrite(app,"POST",OPEN_SEARCH,Map.of("knowledgeBaseIds",List.of(library),
+                "question","操作指南","filters",Map.of("documentIds",List.of(second))));
+        assertThat(assertEnvelope(hidden,200,200).<List<Object>>read("$.data.records")).isEmpty();
+        assertThat(assertEnvelope(send(openRequest(app,OPEN_KNOWLEDGE_BASES+"/health"+query).GET().build()),200,200)
+                .<Integer>read("$.data.indexed")).isEqualTo(1);
+        String imports=OPEN_DOCUMENTS+"/imports";
+        String boundary="batch-"+UUID.randomUUID();
+        String body=multipartField(boundary,"knowledgeBaseId",library)
+                +"\r\n--"+boundary+"\r\nContent-Disposition: form-data; name=\"files\"; filename=\"a.txt\"\r\n\r\nAAA"
+                +"\r\n--"+boundary+"\r\nContent-Disposition: form-data; name=\"files\"; filename=\"b.txt\"\r\n\r\nBBB"
+                +"\r\n--"+boundary+"--\r\n";
+        var batch=assertEnvelope(send(openRequest(extra,imports).header("Content-Type","multipart/form-data; boundary="+boundary)
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build()),202,200);
+        String importId=batch.read("$.data.importId");
+        assertThat(assertEnvelope(send(openRequest(app,imports+query+"&importId="+importId).GET().build()),200,200)
+                .<List<Object>>read("$.data.documents")).hasSize(2);
+        assertEnvelope(send(authenticatedRequest(keys+admin+"&keyId="+keyId,owner).DELETE().build()),200,200);
+        assertEnvelope(send(openRequest(extra,changes).GET().build()),401,5002);
+        assertEnvelope(send(openRequest(app,changes).GET().build()),200,200);
+    }
+
+    @Test
+    void enforcesFineGrainedGrantsQuotaAndAuditScope() throws Exception {
+        String token = registerAndLogin("fine_grants_owner");
+        String other = registerAndLogin("fine_grants_other");
+        String library = createDocumentKnowledgeBase(token);
+        String documents = OPEN_DOCUMENTS + knowledgeBaseQuery(library);
+        var grant = Map.of("knowledgeBaseId", library, "permissions", List.of("SEARCH"));
+        var policy = Map.of("grants", List.of(grant), "requestsPerMinute", 20, "dailyQuota", 4);
+        var created = assertEnvelope(send(applicationRequest("POST", APPLICATIONS, token,
+                Map.of("name", "只读检索", "policy", policy))), 201, 200);
+        var app = new OpenCredentials(created.read("$.data.application.appId"), created.read("$.data.appKey"));
+        String details = APPLICATIONS + "/policy?appId=" + app.appId();
+        var saved = assertEnvelope(send(authenticatedRequest(details, token).GET().build()), 200, 200);
+        assertThat(saved.<List<String>>read("$.data.grants[0].permissions")).containsExactly("SEARCH");
+        assertThat(saved.<Boolean>read("$.data.allowCreate")).isFalse();
+        assertEnvelope(send(authenticatedRequest(details, other).GET().build()), 404, 5001);
+        assertEnvelope(openWrite(app, "POST", OPEN_KNOWLEDGE_BASES, Map.of("name", "不可创建")), 403, 5004);
+        assertEnvelope(send(openRequest(app, documents).GET().build()), 404, 3002);
+        assertEnvelope(send(openRequest(app, OPEN_KNOWLEDGE_BASES + knowledgeBaseQuery(library)).DELETE().build()), 404, 3002);
+        assertEnvelope(openSearch(app.appId(), app.appKey(), library, "搜索测试"), 200, 200);
+        assertEnvelope(send(openRequest(app, documents).GET().build()), 429, 5003);
+        String history = APPLICATIONS + "/calls?appId=" + app.appId() + "&knowledgeBaseId=" + library;
+        var audit = getPage(history, token, 1, 20, 3);
+        assertThat(audit.jsonString()).doesNotContain("搜索测试", app.appKey());
+        assertThat(getPage(history, other, 1, 20, 0).<List<Object>>read("$.data.records")).isEmpty();
+        var minutePolicy = Map.of("requestsPerMinute", 1, "grants", List.of(grant));
+        var minute = assertEnvelope(send(applicationRequest("POST", APPLICATIONS, token,
+                Map.of("name", "每分钟限一次", "policy", minutePolicy))), 201, 200);
+        var minuteApp = new OpenCredentials(minute.read("$.data.application.appId"), minute.read("$.data.appKey"));
+        openCatalog(minuteApp.appId(), minuteApp.appKey(), 1);
+        var limited = send(openRequest(minuteApp, OPEN_KNOWLEDGE_BASES).GET().build());
+        // 跨自然分钟边界时第二个请求应成功，紧接着的第三个请求仍会被限制。
+        if (limited.statusCode() == 200) {
+            limited = send(openRequest(minuteApp, OPEN_KNOWLEDGE_BASES).GET().build());
+        }
+        assertEnvelope(limited, 429, 5003);
+        assertEnvelope(send(applicationRequest("PUT", APPLICATIONS, token, Map.of("appId", app.appId(), "policy",
+                Map.of("keyExpiresAt", "2020-01-01T00:00:00Z", "grants", List.of(grant))))), 200, 200);
+        assertInvalidAppCredentials(send(openRequest(app, documents).GET().build()));
+    }
+
+    @Test
+    void servesMcpToolsBatchContextAndIdempotentUploads(@Autowired JdbcTemplate database,
+                                                       @Autowired KnowledgeDocumentIndexRepository repository)
+            throws Exception {
+        String token = registerAndLogin("mcp_api_owner");
+        String library = createDocumentKnowledgeBase(token);
+        var app = issueOpenCredentials(token, "只读工具", List.of(library));
+        var upload = multipartDocumentUpload(openRequest(app, OPEN_DOCUMENTS).header("Idempotency-Key", "document.v1"),
+                library, "guide.md", "text/markdown", "接入说明".getBytes(UTF_8), null, null);
+        String document = assertEnvelope(send(upload), 201, 200).read("$.data.id");
+        assertThat(assertEnvelope(send(upload), 201, 200).<String>read("$.data.id")).isEqualTo(document);
+        assertEnvelope(send(multipartDocumentUpload(openRequest(app, OPEN_DOCUMENTS).header("Idempotency-Key", "document.v1"),
+                library, "guide.md", "text/markdown", "其他内容".getBytes(UTF_8), null, null)), 409, 5005);
+        publishTestChunks(database, repository, library, document, new EmbeddingProfile("ollama", SEARCH_MODEL, 3),
+                List.of(new Chunk(0, "接入说明", "接入", new float[]{1, 0, 0}),
+                        new Chunk(1, "其他内容", "接入", new float[]{1, 0, 0})));
+        var query = Map.of("knowledgeBaseIds", List.of(library), "question", "接入说明", "topK", 1);
+        var batch = assertEnvelope(openWrite(app, "POST", OPEN_SEARCH + "/batch",
+                Map.of("queries", List.of(query, query))), 200, 200);
+        assertThat(batch.<List<Object>>read("$.data")).hasSize(2);
+        String hit = batch.read("$.data[0].records[0].chunkId");
+        String context = OPEN_DOCUMENTS + "/chunks/context" + documentQuery(library, document) + "&chunkId=" + hit;
+        assertThat(assertEnvelope(send(openRequest(app, context).GET().build()), 200, 200)
+                .<List<Object>>read("$.data.chunks")).hasSize(2);
+
+        String path = "/api/open/v1/mcp";
+        var initialize = openWrite(app, "POST", path, Map.of("jsonrpc", "2.0", "method", "initialize", "id", "init",
+                "params", Map.of("protocolVersion", "2025-11-25", "capabilities", Map.of(),
+                        "clientInfo", Map.of("name", "test", "version", "1"))));
+        assertThat(JsonPath.parse(initialize.body()).<String>read("$.result.protocolVersion")).isEqualTo("2025-11-25");
+        assertThat(openWrite(app, "POST", path, Map.of("jsonrpc", "2.0", "method", "notifications/initialized"))
+                .statusCode()).isEqualTo(202);
+        var list = openWrite(app, "POST", path, Map.of("jsonrpc", "2.0", "method", "tools/list", "id", 2));
+        assertThat(JsonPath.parse(list.body()).<List<String>>read("$.result.tools[*].name")).containsExactlyInAnyOrder(
+                "list_knowledge_bases", "search_knowledge", "list_documents", "get_document", "get_chunk_context");
+        var args = Map.of("list_knowledge_bases", Map.of(), "search_knowledge", query,
+                "list_documents", Map.of("knowledgeBaseId", library),
+                "get_document", Map.of("knowledgeBaseId", library, "documentId", document),
+                "get_chunk_context", Map.of("knowledgeBaseId", library, "documentId", document, "chunkId", hit));
+        for (var entry : args.entrySet()) {
+            var call = openWrite(app, "POST", path, Map.of("jsonrpc", "2.0", "method", "tools/call", "id", entry.getKey(),
+                    "params", Map.of("name", entry.getKey(), "arguments", entry.getValue())));
+            assertThat(JsonPath.parse(call.body()).<Boolean>read("$.result.isError")).as(call.body()).isFalse();
+        }
+        assertThat(send(openRequest(app, path).GET().build()).statusCode()).isEqualTo(405);
+        assertThat(send(openRequest(app, path).header("Origin", "https://example.org").GET().build()).statusCode())
+                .isEqualTo(403);
+        var denied = openWrite(app, "POST", path, Map.of("jsonrpc", "2.0", "method", "tools/call", "id", 4,
+                "params", Map.of("name", "delete_document", "arguments", Map.of())));
+        assertThat(JsonPath.parse(denied.body()).<Integer>read("$.error.code")).isEqualTo(-32602);
+        var searchOnly = assertEnvelope(send(applicationRequest("POST", APPLICATIONS, token, Map.of(
+                "name", "只允许检索", "policy", Map.of("grants", List.of(Map.of(
+                        "knowledgeBaseId", library, "permissions", List.of("SEARCH"))))))), 201, 200);
+        var restricted = new OpenCredentials(searchOnly.read("$.data.application.appId"), searchOnly.read("$.data.appKey"));
+        var expanded = Map.of("knowledgeBaseIds", List.of(library), "question", "接入说明", "topK", 1,
+                "strategy", Map.of("contextWindow", 2));
+        assertThat(assertEnvelope(openWrite(app, "POST", OPEN_SEARCH, expanded), 200, 200)
+                .<List<Object>>read("$.data.records[0].context")).hasSize(1);
+        assertThat(assertEnvelope(openWrite(restricted, "POST", OPEN_SEARCH, expanded), 200, 200)
+                .<List<Object>>read("$.data.records[0].context")).isEmpty();
+        assertEnvelope(send(openRequest(restricted, context).GET().build()), 404, 3002);
+        var editor = DOCUMENTS + "/chunks/manage";
+        String revision = assertEnvelope(send(authenticatedRequest(editor + documentQuery(library, document), token)
+                .GET().build()), 200, 200).read("$.data.revision");
+        assertEnvelope(send(applicationRequest("POST", editor, token, Map.of(
+                "knowledgeBaseId", library, "documentId", document, "chunkId", hit,
+                "action", "DISABLE", "revision", revision))), 200, 200);
+        assertEnvelope(send(openRequest(app, context).GET().build()), 404, 5006);
+        var hidden = openWrite(app, "POST", path, Map.of("jsonrpc", "2.0", "method", "tools/call", "id", 5,
+                "params", Map.of("name", "get_chunk_context", "arguments", args.get("get_chunk_context"))));
+        assertThat(JsonPath.parse(hidden.body()).<Boolean>read("$.result.isError")).isTrue();
+        var updated = openWrite(app, "POST", path, Map.of("jsonrpc", "2.0", "method", "tools/call", "id", 6,
+                "params", Map.of("name", "search_knowledge", "arguments", query)));
+        assertThat(JsonPath.parse(updated.body()).<Boolean>read("$.result.isError")).isFalse();
+        assertThat(updated.body()).doesNotContain(hit);
+        var visible = assertEnvelope(send(openRequest(app, OPEN_DOCUMENTS + "/chunks" + documentQuery(library, document))
+                .GET().build()), 200, 200);
+        assertThat(visible.<List<String>>read("$.data.records[*].id")).hasSize(1).doesNotContain(hit);
+        String other = visible.read("$.data.records[0].id");
+        var neighbour = assertEnvelope(send(openRequest(app, context.replace(hit, other)).GET().build()), 200, 200);
+        assertThat(neighbour.<List<String>>read("$.data.chunks[*].id")).containsExactly(other);
+
+        assertEnvelope(send(applicationRequest("PUT", APPLICATIONS, token,
+                Map.of("appId", app.appId(), "enabled", false))), 200, 200);
+        for (var entry : args.entrySet()) {
+            assertInvalidAppCredentials(openWrite(app, "POST", path, Map.of("jsonrpc", "2.0", "method", "tools/call",
+                    "id", entry.getKey(), "params", Map.of("name", entry.getKey(), "arguments", entry.getValue()))));
+        }
+    }
+
+    @Test
+    void queuesSignedWebhookAndRetriesWithStableEventId(@Autowired JdbcTemplate database,
+            @Autowired ApplicationWebhookDispatcher dispatcher, @Autowired ApplicationWebhookService webhooks,
+            @Autowired TransactionTemplate transaction) throws Exception {
+        String token = registerAndLogin("webhook_owner");
+        String library = createDocumentKnowledgeBase(token);
+        var app = issueOpenCredentials(token, "回调应用", List.of(library));
+        String path = APPLICATIONS + "/webhook";
+        String url = "http://127.0.0.1:" + embeddingStub.getAddress().getPort() + "/webhook";
+        var eventTypes = List.of("DOCUMENT_UPDATED", "INDEX_COMPLETED", "INDEX_FAILED", "REBUILD_COMPLETED");
+        assertEnvelope(send(applicationRequest("PUT", path, token,
+                Map.of("appId", app.appId(), "events", eventTypes, "url", url + "/other"))), 400, 5000);
+        var subscribe = assertEnvelope(send(applicationRequest("PUT", path, token,
+                Map.of("appId", app.appId(), "events", eventTypes, "url", url))), 200, 200);
+        String secret = subscribe.read("$.data.secret");
+        var deliveries = new java.util.concurrent.LinkedBlockingQueue<List<String>>();
+        var count = new AtomicInteger();
+        var context = embeddingStub.createContext("/webhook", exchange -> {
+            try (exchange) {
+                String body = new String(exchange.getRequestBody().readAllBytes(), UTF_8);
+                deliveries.add(List.of(body, exchange.getRequestHeaders().getFirst("X-Jarvis-Timestamp"),
+                        exchange.getRequestHeaders().getFirst("X-Jarvis-Signature")));
+                exchange.sendResponseHeaders(count.getAndIncrement() == 0 ? 503 : 204, -1);
+            }
+        });
+        try {
+            String documentId = uploadSearchDocument(library, token, "notify.md");
+            dispatcher.poll();
+            var delivery = deliveries.poll(10, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(delivery).isNotNull();
+            String body = delivery.getFirst();
+            assertThat(body).contains(documentId, "DOCUMENT_UPDATED").doesNotContain("notify.md", app.appKey());
+            var mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(secret.getBytes(UTF_8), "HmacSHA256"));
+            String expected = java.util.HexFormat.of().formatHex(mac.doFinal((delivery.get(1) + "." + body).getBytes(UTF_8)));
+            assertThat(delivery.get(2)).isEqualTo("sha256=" + expected);
+            UUID eventId = UUID.fromString(JsonPath.parse(body).read("$.eventId"));
+            org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(5)).until(() -> database.update("""
+                    UPDATE knowledge_application_delivery SET next_attempt_at = now()
+                    WHERE id = ? AND attempts = 1 AND claim_id IS NULL AND next_attempt_at IS NOT NULL
+                    """, eventId) == 1);
+            dispatcher.poll();
+            assertThat(deliveries.poll(10, java.util.concurrent.TimeUnit.SECONDS)).isNotNull().first().isEqualTo(body);
+            org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(5)).until(() -> Boolean.TRUE.equals(
+                    database.queryForObject("SELECT delivered FROM knowledge_application_delivery WHERE id = ?",
+                            Boolean.class, eventId)));
+            String endpoint = path + "?appId=" + app.appId();
+            var settings = assertEnvelope(send(authenticatedRequest(endpoint, token).GET().build()), 200, 200);
+            assertThat(settings.<Number>read("$.data.delivered").longValue()).isEqualTo(1);
+            assertThat(settings.jsonString()).doesNotContain(secret);
+            String fileId = assertEnvelope(send(authenticatedRequest(DOCUMENTS + "/detail"
+                    + documentQuery(library, documentId), token).GET().build()), 200, 200).read("$.data.fileId");
+            assertEnvelope(send(multipartDocumentUpload(authenticatedRequest(ACCOUNT_FILES + "/replace?fileId=" + fileId,
+                    token), null, "notify.md", "text/markdown", "# 新版本内容".getBytes(UTF_8), null, null)), 200, 200);
+            assertThat(database.queryForObject("SELECT current_version FROM knowledge_file WHERE id = ?",
+                    Integer.class, UUID.fromString(fileId))).isEqualTo(2);
+            dispatcher.poll();
+            var replacement = deliveries.poll(10, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(replacement).isNotNull();
+            assertThat(replacement.getFirst()).contains(documentId, "DOCUMENT_UPDATED")
+                    .doesNotContain(eventId.toString(), "新版本内容");
+            database.update("UPDATE knowledge_document SET status='FAILED' WHERE id=?", UUID.fromString(documentId));
+            database.update("UPDATE knowledge_document SET status='READY', indexed_at=now() WHERE id=?", UUID.fromString(documentId));
+            transaction.executeWithoutResult(_ -> webhooks.rebuilt(UUID.fromString(library)));
+            dispatcher.poll();
+            var remaining = new ArrayList<String>();
+            for (int i = 0; i < 3; i++) {
+                var event = deliveries.poll(5, java.util.concurrent.TimeUnit.SECONDS);
+                assertThat(event).isNotNull();
+                remaining.add(JsonPath.parse(event.getFirst()).read("$.event"));
+            }
+            assertThat(remaining).containsExactlyInAnyOrder("INDEX_FAILED", "INDEX_COMPLETED", "REBUILD_COMPLETED");
+            assertEnvelope(send(authenticatedRequest(endpoint, token).DELETE().build()), 200, 200);
+        } finally {
+            embeddingStub.removeContext(context);
+        }
+    }
+
+    @Test
+    void scopesWorkflowMetadataAndInvalidatesFilteredSearchAfterValidityChanges(
+            @Autowired KnowledgeDocumentIndexRepository repository) throws Exception {
+        String token = registerAndLogin("metadata_flow_owner");
+        String other = registerAndLogin("metadata_flow_other");
+        String library = createDocumentKnowledgeBase(token);
+        String id = uploadSearchDocument(library, token, "metadata.md");
+        publishTestChunks(accountFixture, repository, library, id, new EmbeddingProfile("ollama", SEARCH_MODEL, 3),
+                List.of(new Chunk(0, "订单元数据样例", "示例", new float[]{1, 0, 0})));
+        String path = FLOWS + "/metadata";
+        String detail = path + documentQuery(library, id);
+        assertEnvelope(send(authenticatedRequest(detail, other).GET().build()), 404, 8004);
+        var original = assertEnvelope(send(authenticatedRequest(detail, token).GET().build()), 200, 200);
+        var metadata = Map.of("region", "east", "team", "core");
+        var update = Map.of("knowledgeBaseId", library, "documentId", id, "metadata", metadata,
+                "revision", original.<String>read("$.data.revision"));
+        var query = Map.of("knowledgeBaseIds", List.of(library), "question", "订单元数据",
+                "filters", Map.of("metadata", metadata));
+        var searchRequest = applicationRequest("POST", SEARCH, token, query);
+        var before = assertEnvelope(send(searchRequest), 200, 200);
+        assertThat(before.<List<?>>read("$.data.records")).isEmpty();
+        var changed = assertEnvelope(send(applicationRequest("PUT", path, token, update)), 200, 200);
+        assertThat(changed.<String>read("$.data.metadata.region")).isEqualTo("east");
+        assertEnvelope(send(applicationRequest("PUT", path, token, update)), 409, 8002);
+        var found = assertEnvelope(send(searchRequest), 200, 200);
+        assertThat(found.<List<String>>read("$.data.records[*].documentId")).containsExactly(id);
+        assertThat(found.<String>read("$.data.cache")).isEqualTo("MISS");
+        assertThat(assertEnvelope(send(searchRequest), 200, 200).<String>read("$.data.cache")).isEqualTo("HIT");
+        var expired = Map.of("knowledgeBaseId", library, "documentId", id, "metadata", metadata,
+                "revision", changed.<String>read("$.data.revision"), "validUntil", "2020-01-01T00:00:00Z");
+        assertEnvelope(send(applicationRequest("PUT", path, token, expired)), 200, 200);
+        var after = assertEnvelope(send(searchRequest), 200, 200);
+        assertThat(after.<List<?>>read("$.data.records")).isEmpty();
+        var health = assertEnvelope(send(authenticatedRequest(KNOWLEDGE_BASES + "/insights/health" +
+                knowledgeBaseQuery(library), token).GET().build()), 200, 200);
+        assertThat(health.<Integer>read("$.data.metrics.expired")).isEqualTo(1);
+        assertThat(health.<Integer>read("$.data.metrics.searchable")).isZero();
+    }
+
+    @Test
+    void editsOwnedTextWithVersionGuardAndControlsDocumentTasks() throws Exception {
+        String token = registerAndLogin("workflow_text_owner");
+        String guest = registerAndLogin("workflow_text_other");
+        String library = createDocumentKnowledgeBase(token);
+        String original = "编辑之前的文字";
+        var upload = assertEnvelope(send(documentUpload(library, token, "draft.txt", "text/plain",
+                original.getBytes(UTF_8))), 201, 200);
+        String id = upload.read("$.data.id");
+        String file = upload.read("$.data.fileId");
+        String text = FLOWS + "/text";
+        var reader = authenticatedRequest(text + "?fileId=" + file, token).GET().build();
+        var content = assertEnvelope(send(reader), 200, 200);
+        assertThat(content.<String>read("$.data.content")).isEqualTo(original);
+        var body = Map.of("fileId", file, "version", content.<Integer>read("$.data.version"), "content", "编辑后");
+        assertEnvelope(send(applicationRequest("PUT", text, guest, body)), 409, 8002);
+        var saved = assertEnvelope(send(applicationRequest("PUT", text, token, body)), 200, 200);
+        assertThat(saved.<Integer>read("$.data.version")).isEqualTo(2);
+        assertEnvelope(send(applicationRequest("PUT", text, token, body)), 409, 8002);
+        assertThat(assertEnvelope(send(reader), 200, 200).<String>read("$.data.content")).isEqualTo("编辑后");
+
+        String tasks = FLOWS + "/tasks";
+        var pause = Map.of("kind", "DOCUMENT", "id", id, "action", "PAUSE");
+        assertEnvelope(send(applicationRequest("POST", tasks, guest, pause)), 404, 8004);
+        assertEnvelope(send(applicationRequest("POST", tasks, token, pause)), 200, 200);
+        assertEnvelope(send(applicationRequest("POST", tasks, token, pause)), 409, 8002);
+        var paused = authenticatedRequest(tasks + knowledgeBaseQuery(library) +
+                "&kind=DOCUMENT&name=draft&state=PAUSED&page=1&size=1", token).GET().build();
+        assertThat(assertEnvelope(send(paused), 200, 200).<String>read("$.data.records[0].id")).isEqualTo(id);
+        var detail = authenticatedRequest(DOCUMENTS + "/detail" + documentQuery(library,id),token).GET().build();
+        assertThat(assertEnvelope(send(detail),200,200).<String>read("$.data.indexProgress.stage")).isEqualTo("PAUSED");
+        assertEnvelope(send(applicationRequest("POST", tasks, token,
+                Map.of("kind", "DOCUMENT", "id", id, "action", "RESUME"))), 200, 200);
+        assertThat(assertEnvelope(send(paused), 200, 200).<Integer>read("$.data.total")).isZero();
+        assertThat(assertEnvelope(send(detail),200,200).<String>read("$.data.indexProgress.stage")).isEqualTo("QUEUED");
+        assertEnvelope(send(applicationRequest("POST", tasks, token,
+                Map.of("kind", "DOCUMENT", "id", id, "action", "CANCEL"))), 200, 200);
+        assertThat(assertEnvelope(send(detail),200,200).<String>read("$.data.indexProgress.stage")).isEqualTo("CANCELLED");
+        assertEnvelope(send(authenticatedRequest(FLOWS + "/notices?unread=true", token).GET().build()), 200, 200);
+    }
+
+    @Test
+    void restoresReferencesUnderCurrentProtection(@Autowired KnowledgeDocumentIndexRepository repository)
+            throws Exception {
+        String owner = registerAndLogin("protected_recycle");
+        String library = createDocumentKnowledgeBase(owner);
+        String document = uploadSearchDocument(library, owner, "contacts.md");
+        publishTestChunks(accountFixture, repository, library, document, new EmbeddingProfile("ollama", SEARCH_MODEL, 3),
+                List.of(new Chunk(0, "联系人 13812345678", "通讯录", new float[]{1, 0, 0})));
+        String path = "/api/workspace/trash";
+        assertEnvelope(send(applicationRequest("POST", path, owner, Map.of("knowledgeBaseId", library,
+                "kind", "DOCUMENT", "ids", List.of(document)))), 200, 200);
+        String entry = assertEnvelope(send(authenticatedRequest(path, owner).GET().build()), 200, 200)
+                .read("$.data.records[0].id");
+        var config = assertEnvelope(send(authenticatedRequest("/api/processing" + knowledgeBaseQuery(library), owner)
+                .GET().build()), 200, 200);
+        config.set("$.data.rules.sensitiveMode", "MASK");
+        assertEnvelope(send(applicationRequest("PUT", "/api/processing", owner, config.read("$.data"))), 200, 200);
+        assertEnvelope(send(applicationRequest("POST", path + "/resolve", owner,
+                Map.of("entryIds", List.of(entry), "action", "RESTORE"))), 200, 200);
+        var detail = authenticatedRequest(DOCUMENTS + "/detail" + documentQuery(library, document), owner);
+        assertThat(assertEnvelope(send(detail.GET().build()), 200, 200).<Map<String, Object>>read("$.data"))
+                .containsEntry("status", "PENDING").containsEntry("reviewState", "APPROVED")
+                .containsEntry("indexedVersion", null).containsEntry("chunkCount", null);
+        assertThat(accountFixture.queryForObject("SELECT count(*) FROM knowledge_document_chunk WHERE document_id=?",
+                Long.class, UUID.fromString(document))).isZero();
+        assertEnvelope(send(applicationRequest("POST", path, owner,
+                Map.of("kind", "LIBRARY", "ids", List.of(library)))), 200, 200);
+    }
+
+    @Test
+    void rechecksSensitiveProtectionWhenRollingBackSnapshots(@Autowired KnowledgeDocumentIndexRepository repository)
+            throws Exception {
+        String owner = registerAndLogin("protected_version");
+        String library = createDocumentKnowledgeBase(owner);
+        String document = uploadSearchDocument(library, owner, "contacts.md");
+        var model = new EmbeddingProfile("ollama", SEARCH_MODEL, 3);
+        publishTestChunks(accountFixture, repository, library, document, model,
+                List.of(new Chunk(0, "联系人 13812345678", "通讯录", new float[]{1, 0, 0})));
+        var create = applicationRequest("POST", VERSIONS, owner, Map.of("knowledgeBaseId", library, "label", "旧快照"));
+        String version = assertEnvelope(send(create), 200, 200).read("$.data.id");
+        String processing = "/api/processing";
+        var config = assertEnvelope(send(authenticatedRequest(processing + knowledgeBaseQuery(library), owner)
+                .GET().build()), 200, 200);
+        config.set("$.data.rules.sensitiveMode", "MASK");
+        assertEnvelope(send(applicationRequest("PUT", processing, owner, config.read("$.data"))), 200, 200);
+        publishTestChunks(accountFixture, repository, library, document, model,
+                List.of(new Chunk(0, "联系人 【手机已隐藏】", "通讯录", new float[]{1, 0, 0})));
+        var diff = authenticatedRequest(VERSIONS + "/diff" + knowledgeBaseQuery(library) + "&versionId=" + version, owner)
+                .GET().build();
+        for (boolean review : List.of(false, true)) {
+            if (review) {
+                assertEnvelope(send(applicationRequest("PUT", "/api/workspace/publication", owner,
+                        Map.of("knowledgeBaseId", library, "required", true))), 200, 200);
+            }
+            String revision = assertEnvelope(send(diff), 200, 200).read("$.data.revision");
+            var restored = assertEnvelope(send(applicationRequest("POST", VERSIONS + "/apply", owner, Map.of(
+                    "knowledgeBaseId", library, "versionId", version, "revision", revision, "publish", false))), 200, 200);
+            assertThat(restored.<Integer>read("$.data.chunks")).isZero();
+            var row = accountFixture.queryForMap("""
+                    SELECT review_state, indexed_version, paused,
+                      (SELECT count(*) FROM knowledge_document_chunk WHERE document_id=d.id) AS remaining
+                    FROM knowledge_document d WHERE id=?
+                    """, UUID.fromString(document));
+            assertThat(row.get("review_state")).isEqualTo(review ? "DRAFT" : "APPROVED");
+            assertThat(row.get("indexed_version")).isNull();
+            assertThat(row.get("remaining")).isEqualTo(0L);
+            assertThat(row.get("paused")).isEqualTo(review);
+            if (!review) publishTestChunks(accountFixture, repository, library, document, model,
+                    List.of(new Chunk(0, "联系人 【手机已隐藏】", "通讯录", new float[]{1, 0, 0})));
+        }
+    }
+
+    @Test
+    void refusesSnapshotsOfArchivedOrWrongSourceVersions(@Autowired KnowledgeDocumentIndexRepository repository)
+            throws Exception {
+        String owner = registerAndLogin("version_mismatch");
+        String library = createDocumentKnowledgeBase(owner);
+        String document = uploadSearchDocument(library, owner, "report.md");
+        publishTestChunks(accountFixture, repository, library, document, new EmbeddingProfile("ollama", SEARCH_MODEL, 3),
+                List.of(new Chunk(0, "旧版", "报告", new float[]{1, 0, 0})));
+        var create = applicationRequest("POST", VERSIONS, owner, Map.of("knowledgeBaseId", library, "label", "异常版本"));
+        var export = authenticatedRequest(VERSIONS + "/export" + knowledgeBaseQuery(library), owner).GET().build();
+        var archive = CLIENT.send(export, HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(archive.statusCode()).isEqualTo(200);
+        var legacy = new ByteArrayOutputStream();
+        try (var input = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(archive.body()));
+             var output = new java.util.zip.ZipOutputStream(legacy)) {
+            for (var entry=input.getNextEntry(); entry!=null; entry=input.getNextEntry()) {
+                output.putNextEntry(new java.util.zip.ZipEntry(entry.getName()));
+                if (entry.getName().equals("manifest.json")) {
+                    var manifest = JsonPath.parse(new String(input.readAllBytes(), UTF_8));
+                    manifest.set("$.format", "jarvis-kb-v1").set("$.documents[0].version", 2)
+                            .delete("$.documents[0].indexedVersion");
+                    output.write(manifest.jsonString().getBytes(UTF_8));
+                } else input.transferTo(output);
+                output.closeEntry();
+            }
+        }
+        var result = assertEnvelope(send(multipartDocumentUpload(authenticatedRequest(VERSIONS + "/import?name=legacy", owner),
+                null, "legacy.zip", "application/zip", legacy.toByteArray(), null, null)), 200, 200);
+        assertThat(result.<Integer>read("$.data.chunks")).isZero();
+        assertThat(result.<List<String>>read("$.data.warnings")).anyMatch(note -> note.contains("重新排队"));
+        accountFixture.update("UPDATE knowledge_document SET indexed_version=source_version+1 WHERE id=?",
+                UUID.fromString(document));
+        assertEnvelope(send(create), 409, 8002);
+        assertThat(send(export).statusCode()).isEqualTo(409);
+        accountFixture.update("UPDATE knowledge_document SET indexed_version=source_version,review_state='ARCHIVED' WHERE id=?",
+                UUID.fromString(document));
+        assertEnvelope(send(create), 409, 8002);
+        assertThat(send(export).statusCode()).isEqualTo(409);
+    }
+
+    @Test
+    void publishesRollsBackAndTransfersLibrarySnapshots(@Autowired KnowledgeDocumentIndexRepository repository)
+            throws Exception {
+        String token = registerAndLogin("version_flow_owner");
+        String guest = registerAndLogin("version_flow_guest");
+        String library = createDocumentKnowledgeBase(token);
+        String document = uploadSearchDocument(library, token, "published.md");
+        publishTestChunks(accountFixture, repository, library, document, new EmbeddingProfile("ollama", SEARCH_MODEL, 3),
+                List.of(new Chunk(0, "快照发布内容", "版本", new float[]{1, 0, 0})));
+        var create = Map.of("knowledgeBaseId", library, "label", "首个版本");
+        var snapshot = assertEnvelope(send(applicationRequest("POST", VERSIONS, token, create)), 200, 200);
+        String version = snapshot.read("$.data.id");
+        String query = knowledgeBaseQuery(library) + "&versionId=" + version;
+        String diff = VERSIONS + "/diff" + query;
+        assertThat(send(authenticatedRequest(diff, guest).GET().build()).statusCode()).isEqualTo(404);
+        String original = assertEnvelope(send(authenticatedRequest(diff, token).GET().build()), 200, 200)
+                .read("$.data.revision");
+        assertEnvelope(send(authenticatedRequest(DOCUMENTS + documentQuery(library, document), token).DELETE().build()),
+                200, 200);
+        String apply = VERSIONS + "/apply";
+        assertEnvelope(send(applicationRequest("POST", apply, token,
+                Map.of("knowledgeBaseId", library, "versionId", version, "revision", original, "publish", true))), 409, 8002);
+        var delta = assertEnvelope(send(authenticatedRequest(diff, token).GET().build()), 200, 200);
+        assertThat(delta.<List<String>>read("$.data.added")).containsExactly("published.md");
+        var publish = Map.of("knowledgeBaseId", library, "versionId", version, "publish", true,
+                "revision", delta.<String>read("$.data.revision"));
+        var restored = assertEnvelope(send(applicationRequest("POST", apply, token, publish)), 200, 200);
+        assertThat(restored.<Integer>read("$.data.chunks")).isEqualTo(1);
+        var list = assertEnvelope(send(authenticatedRequest(VERSIONS + knowledgeBaseQuery(library), token).GET().build()), 200, 200);
+        assertThat(list.<Boolean>read("$.data.records[0].published")).isTrue();
+        var deleteVersion = authenticatedRequest(VERSIONS + query, token).DELETE().build();
+        assertEnvelope(send(deleteVersion), 409, 8002);
+        String export = VERSIONS + "/export" + query;
+        assertThat(send(authenticatedRequest(export, guest).GET().build()).statusCode()).isEqualTo(404);
+        var archive = CLIENT.send(authenticatedRequest(export, token).GET().build(), HttpResponse.BodyHandlers.ofByteArray());
+        assertThat(archive.statusCode()).isEqualTo(200);
+        assertThat(archive.headers().firstValue("Cache-Control")).contains("no-store");
+        var imported = assertEnvelope(send(multipartDocumentUpload(authenticatedRequest(VERSIONS + "/import?name=archive", guest),
+                null, "source.zip", "application/zip", archive.body(), null, null)), 200, 200);
+        String copy = imported.read("$.data.knowledgeBaseId");
+        assertThat(copy).isNotEqualTo(library);
+        assertThat(imported.<Integer>read("$.data.documents")).isEqualTo(1);
+        assertEnvelope(search(copy, token, "版本", 1), 404, 3002);
+        var match = assertEnvelope(search(copy, guest, "版本", 1), 200, 200);
+        assertThat(match.<String>read("$.data.records[0].content")).contains("快照发布内容");
+        String current = assertEnvelope(send(authenticatedRequest(diff, token).GET().build()), 200, 200)
+                .read("$.data.revision");
+        assertEnvelope(send(applicationRequest("POST", apply, token, Map.of("knowledgeBaseId", library,
+                "versionId", version, "publish", false, "revision", current))), 200, 200);
+        assertEnvelope(send(deleteVersion), 200, 200);
+    }
+
+    @Test
+    void queriesReadyExcelDocumentsOnlyUnderBothGrants(@Autowired KnowledgeDocumentIndexRepository repository)
+            throws Exception {
+        String token = registerAndLogin("table_query_owner");
+        String library = createDocumentKnowledgeBase(token);
+        String document = assertEnvelope(send(documentUpload(library, token, "example.xlsx", "application/octet-stream",
+                sampleWorkbook(false))), 201, 200).read("$.data.id");
+        String tables = KNOWLEDGE_BASES + "/tables";
+        String query = tables + "/query";
+        var input = Map.of("knowledgeBaseId", library, "documentId", document, "metric", "数量", "aggregate", "SUM");
+        assertEnvelope(send(applicationRequest("POST", query, token, input)), 404, 4003);
+        publishTestChunks(accountFixture, repository, library, document, new EmbeddingProfile("ollama", SEARCH_MODEL, 3),
+                List.of(new Chunk(0, "VFIO 测试板", "设备清单", new float[]{1, 0, 0}),
+                        new Chunk(1, "设备清单第二行", "设备清单", new float[]{1, 0, 0})));
+        var list = assertEnvelope(send(authenticatedRequest(tables + knowledgeBaseQuery(library)
+                + "&name=example&size=1", token).GET().build()), 200, 200);
+        assertThat(list.<String>read("$.data.records[0].id")).isEqualTo(document);
+        var result = assertEnvelope(send(applicationRequest("POST", query, token, input)), 200, 200);
+        assertThat(result.<Integer>read("$.data.headerRow")).isEqualTo(2);
+        assertThat(result.<String>read("$.data.summary.total.value")).isEqualTo("4");
+        assertThat(result.<String>read("$.data.rows.records[0].cells.B")).isEqualTo("00012");
+        assertThat(result.<String>read("$.data.rows.records[0].cells.D")).isEqualTo("50.0%");
+        String route = OPEN_KNOWLEDGE_BASES + "/tables/query";
+        var authorized = issueOpenCredentials(token, "表格测试", List.of(library));
+        assertEnvelope(openWrite(authorized, "POST", route, input), 200, 200);
+        for (String single : List.of("SEARCH", "READ_DOCUMENTS")) {
+            var grants = List.of(Map.of("knowledgeBaseId", library, "permissions", List.of(single)));
+            var app = assertEnvelope(send(applicationRequest("POST", APPLICATIONS, token,
+                    Map.of("name", "部分授权" + single, "policy", Map.of("grants", grants)))), 201, 200);
+            var limited = new OpenCredentials(app.read("$.data.application.appId"), app.read("$.data.appKey"));
+            assertEnvelope(openWrite(limited, "POST", route, input), 404, 3002);
+        }
+        var daily = Map.of("grants", List.of(Map.of("knowledgeBaseId", library,
+                "permissions", List.of("SEARCH", "READ_DOCUMENTS"))), "dailyQuota", 1);
+        var client = assertEnvelope(send(applicationRequest("POST", APPLICATIONS, token,
+                Map.of("name", "单次配额", "policy", daily))), 201, 200);
+        var once = new OpenCredentials(client.read("$.data.application.appId"), client.read("$.data.appKey"));
+        assertEnvelope(openWrite(once, "POST", route, input), 200, 200);
+        assertEnvelope(openWrite(once, "POST", route, input), 429, 5003);
+
+        UUID owner = accountFixture.queryForObject("SELECT owner_account_id FROM knowledge_base WHERE id=?",
+                UUID.class, UUID.fromString(library));
+        String deny = "UPDATE sys_account_quota SET overrides=jsonb_build_object(?::text,0) WHERE account_id=?";
+        accountFixture.update(deny, "openDaily", owner);
+        assertEnvelope(openWrite(authorized, "POST", route, input), 429, 5003);
+        accountFixture.update(deny, "dailySearches", owner);
+        assertEnvelope(openWrite(authorized, "POST", route, input), 429, 8109);
+        accountFixture.update(deny, "searchConcurrency", owner);
+        assertEnvelope(openWrite(authorized, "POST", route, input), 429, 8301);
+        accountFixture.update("UPDATE sys_account_quota SET overrides='{}'::jsonb WHERE account_id=?", owner);
+        accountFixture.update("INSERT INTO sys_account_permission VALUES (?,'open:table:query',false)", owner);
+        assertEnvelope(openWrite(authorized, "POST", route, input), 403, 8001);
+        accountFixture.update("DELETE FROM sys_account_permission WHERE account_id=? AND permission='open:table:query'", owner);
+
+        // 期限、部分切片禁用和手工切片都应阻断整个原表，包括作为跨表对比基准时的读取。
+        String baseline = assertEnvelope(send(documentUpload(library, token, "old.xls", "application/octet-stream",
+                sampleWorkbook(true))), 201, 200).read("$.data.id");
+        publishTestChunks(accountFixture, repository, library, baseline, new EmbeddingProfile("ollama", SEARCH_MODEL, 3),
+                List.of(new Chunk(0, "基准表", null, new float[]{1, 0, 0})));
+        var compare = Map.of("knowledgeBaseId", library, "documentId", baseline, "compare", Map.of("documentId", document));
+        UUID target = UUID.fromString(document);
+        accountFixture.update("UPDATE knowledge_document SET valid_until=now()-interval '1 minute' WHERE id=?", target);
+        assertEnvelope(openWrite(authorized, "POST", route, input), 404, 4003);
+        accountFixture.update("UPDATE knowledge_document SET valid_until=null,valid_from=now()+interval '1 hour' WHERE id=?", target);
+        assertEnvelope(openWrite(authorized, "POST", route, input), 404, 4003);
+        accountFixture.update("UPDATE knowledge_document SET valid_from=null,curated=true WHERE id=?", target);
+        assertEnvelope(openWrite(authorized, "POST", route, input), 404, 4003);
+        accountFixture.update("UPDATE knowledge_document SET curated=false WHERE id=?", target);
+        assertEnvelope(openWrite(authorized, "POST", route, input), 200, 200);
+        accountFixture.update("UPDATE knowledge_document_chunk SET disabled=true WHERE document_id=? AND chunk_index=0", target);
+        var blocked = assertEnvelope(openWrite(authorized, "POST", route, input), 404, 4003);
+        assertThat(blocked.jsonString()).doesNotContain("VFIO", "00012");
+        assertEnvelope(openWrite(authorized, "POST", route, compare), 404, 4003);
+        assertEnvelope(send(applicationRequest("POST", query, token, input)), 404, 4003);
+        var hidden = assertEnvelope(send(authenticatedRequest(tables + knowledgeBaseQuery(library)
+                + "&name=example", token).GET().build()), 200, 200);
+        assertThat(hidden.<Integer>read("$.data.total")).isZero();
+    }
+
+    @Test
+    void inspectsGraphAndRechecksDuplicateEvidenceBeforeUnlinking(@Autowired KnowledgeDocumentIndexRepository repository)
+            throws Exception {
+        String token = registerAndLogin("graph_insight_owner");
+        String library = createDocumentKnowledgeBase(token);
+        var profile = new EmbeddingProfile("ollama", SEARCH_MODEL, 3);
+        String first = uploadSearchDocument(library, token, "source.md");
+        String copy = uploadSearchDocument(library, token, "copy.md");
+        String next = uploadSearchDocument(library, token, "next.md");
+        for (String id : List.of(first, copy, next)) {
+            String text = next.equals(id) ? "支付服务使用数据库。退款期限为30天。" : "订单服务依赖支付服务。退款期限为7天。";
+            publishTestChunks(accountFixture, repository, library, id, profile, List.of(new Chunk(0, text, "说明",
+                    new float[]{1, 0, 0})));
+        }
+        String endpoint = KNOWLEDGE_BASES + "/insights/";
+        var health = authenticatedRequest(endpoint + "health" + knowledgeBaseQuery(library) + "&kind=duplicate", token).GET().build();
+        var result = assertEnvelope(send(health), 200, 200);
+        assertThat(result.<Integer>read("$.data.duplicatePairs")).isEqualTo(1);
+        assertThat(result.<Integer>read("$.data.conflicts")).isPositive();
+        var graph = assertEnvelope(send(authenticatedRequest(endpoint + "graph" + knowledgeBaseQuery(library) +
+                "&question=" + java.net.URLEncoder.encode("订单服务", UTF_8) + "&hops=2", token).GET().build()), 200, 200);
+        assertThat(graph.<List<String>>read("$.data.paths.records[*].entities[*]")).contains("数据库");
+        Map<String, String> keep = result.read("$.data.issues.records[0].first");
+        Map<String, String> remove = result.read("$.data.issues.records[0].second");
+        var request = new java.util.HashMap<>(Map.of("knowledgeBaseId", library, "keepDocumentId", keep.get("documentId"),
+                "keepRevision", keep.get("revision"), "keepChunkId", keep.get("chunkId"),
+                "removeDocumentId", remove.get("documentId"), "removeChunkId", remove.get("chunkId"),
+                "removeRevision", UUID.randomUUID().toString()));
+        assertEnvelope(send(applicationRequest("POST", endpoint + "deduplicate", token, request)), 409, 8602);
+        request.put("removeRevision", remove.get("revision"));
+        UUID candidate = UUID.fromString(remove.get("documentId"));
+        accountFixture.update("UPDATE knowledge_document SET valid_from=now()+interval '1 hour' WHERE id=?", candidate);
+        assertThat(assertEnvelope(send(health), 200, 200).<Integer>read("$.data.duplicatePairs")).isZero();
+        assertEnvelope(send(applicationRequest("POST", endpoint + "deduplicate", token, request)), 409, 8602);
+        accountFixture.update("UPDATE knowledge_document SET valid_from=null WHERE id=?", candidate);
+        assertEnvelope(send(applicationRequest("POST", endpoint + "deduplicate", token, request)), 200, 200);
+        var updated = assertEnvelope(send(health), 200, 200);
+        assertThat(updated.<Integer>read("$.data.duplicatePairs")).isZero();
+        assertThat(updated.<Integer>read("$.data.metrics.documents")).isEqualTo(2);
+
+        // 有效期外或已禁用的证据不能再出现在图谱、冲突和重复线索中。
+        var app = issueOpenCredentials(token, "有效期验证应用", List.of(library));
+        var query = Map.of("knowledgeBaseId", library, "question", "退款期限");
+        var visible = assertEnvelope(openWrite(app, "POST", OPEN_SEARCH, query), 200, 200);
+        assertThat(visible.<List<String>>read("$.data.records[*].documentId"))
+                .containsExactlyInAnyOrder(next, keep.get("documentId"));
+        UUID second = UUID.fromString(next);
+        UUID retained = UUID.fromString(keep.get("documentId"));
+        accountFixture.update("UPDATE knowledge_document SET valid_until=now()-interval '1 hour' WHERE id=?", second);
+        accountFixture.update("UPDATE knowledge_document SET valid_from=now()+interval '1 hour' WHERE id=?", retained);
+        var privateHealth = assertEnvelope(send(health), 200, 200);
+        assertThat(privateHealth.<Integer>read("$.data.metrics.searchable")).isZero();
+        assertThat(privateHealth.<Integer>read("$.data.metrics.expired")).isEqualTo(1);
+        assertThat(privateHealth.<Integer>read("$.data.metrics.future")).isEqualTo(1);
+        assertThat(privateHealth.<Integer>read("$.data.conflicts")).isZero();
+        var noResults = assertEnvelope(openWrite(app, "POST", OPEN_SEARCH, query), 200, 200);
+        assertThat(noResults.<List<?>>read("$.data.records")).isEmpty();
+        assertThat(assertEnvelope(search(library, token, "退款期限", null), 200, 200)
+                .<List<?>>read("$.data.records")).isEmpty();
+        var edges = authenticatedRequest(endpoint + "graph" + knowledgeBaseQuery(library), token).GET().build();
+        var unavailable = assertEnvelope(send(edges), 200, 200);
+        assertThat(unavailable.<Integer>read("$.data.relationCount")).isZero();
+        assertThat(unavailable.jsonString()).doesNotContain("订单服务", "数据库", "退款期限");
+        accountFixture.update("UPDATE knowledge_document SET valid_until=null,valid_from=null WHERE knowledge_base_id=?",
+                UUID.fromString(library));
+        accountFixture.update("UPDATE knowledge_document_chunk SET disabled=true WHERE document_id=?", second);
+        var filtered = assertEnvelope(send(edges), 200, 200);
+        assertThat(filtered.jsonString()).contains("订单服务").doesNotContain("数据库", "30天");
+        assertThat(assertEnvelope(send(health), 200, 200).<Integer>read("$.data.conflicts")).isZero();
+    }
+
+    @Test
     void documentsOnlyOpenRoutesWithBothApplicationHeaders() throws Exception {
         var response = send(request("/v3/api-docs/open-api").GET().build());
         assertThat(response.statusCode()).isEqualTo(200);
         var specification = JsonPath.parse(response.body());
-        var methodsByPath = Map.of(
+        var methodsByPath = new java.util.LinkedHashMap<>(Map.of(
                 OPEN_KNOWLEDGE_BASES, List.of("get", "post", "put", "delete"),
                 OPEN_KNOWLEDGE_BASES + "/detail", List.of("get"),
                 OPEN_DOCUMENTS, List.of("get", "post", "delete"),
                 OPEN_DOCUMENTS + "/detail", List.of("get"),
                 OPEN_DOCUMENTS + "/reindex", List.of("post"),
                 OPEN_DOCUMENTS + "/chunks", List.of("get"),
-                OPEN_SEARCH, List.of("post"));
+                OPEN_SEARCH, List.of("post"),
+                OPEN_SEARCH + "/batch", List.of("post"),
+                OPEN_DOCUMENTS + "/chunks/context", List.of("get"),
+                "/api/open/v1/mcp", List.of("post", "get")));
+        methodsByPath.put(OPEN_KNOWLEDGE_BASES + "/tables/query", List.of("post"));
+        methodsByPath.put(OPEN_DOCUMENTS + "/imports", List.of("get","post"));
+        methodsByPath.put(OPEN_KNOWLEDGE_BASES + "/health", List.of("get"));
+        methodsByPath.put(OPEN_KNOWLEDGE_BASES + "/changes", List.of("get"));
         assertThat(specification.<Map<String, Object>>read("$.paths").keySet())
                 .containsExactlyInAnyOrderElementsOf(methodsByPath.keySet());
         var schemes = specification.<Map<String, Map<String, Object>>>read("$.components.securitySchemes");
@@ -1876,8 +2712,15 @@ class AuthHttpTest {
         var platform = send(request("/v3/api-docs/platform").GET().build());
         assertThat(platform.statusCode()).isEqualTo(200);
         var platformSpec = JsonPath.parse(platform.body());
-        assertThat(platformSpec.<Map<String, Object>>read("$.paths")).containsKeys(APPLICATIONS, KNOWLEDGE_BASES)
-                .doesNotContainKeys(OPEN_KNOWLEDGE_BASES, OPEN_SEARCH);
+        assertThat(platformSpec.<Map<String, Object>>read("$.paths"))
+                .containsKeys(APPLICATIONS, KNOWLEDGE_BASES, KNOWLEDGE_BASES + "/insights/graph",
+                        FLOWS + "/tasks", FLOWS + "/notices", FLOWS + "/metadata", FLOWS + "/text")
+                .doesNotContainKeys(OPEN_KNOWLEDGE_BASES, OPEN_SEARCH, KNOWLEDGE_BASES + "/insights/answer",
+                        FLOWS + "/ratings");
+        for (var spec : List.of(platformSpec, specification)) {
+            assertThat(spec.<Map<String, Object>>read("$.paths").keySet())
+                    .noneMatch(path -> path.startsWith("/api/agent") || path.startsWith("/api/open/v1/agent"));
+        }
         assertThat(platformSpec.<Object>read("$.paths['" + APPLICATIONS + "'].post.security[0].bearerAuth")).isNotNull();
     }
 
@@ -1950,11 +2793,20 @@ class AuthHttpTest {
         assertThat(assertEnvelope(response, 400, 1000).<Object>read("$.data")).isNull();
     }
 
-    private static void runDocumentIndex(ApplicationContext applicationContext) {
-        // 直接执行一轮真实索引，其他用例继续禁用后台调度。
+    private static void runDocumentIndex(ApplicationContext applicationContext, String... documents) {
+        // 跨账号按上次领取时间轮转，不能假设同一账号的文档在一轮内全部被领取。
         var indexer = (KnowledgeDocumentIndexer) applicationContext.getAutowireCapableBeanFactory()
                 .autowire(KnowledgeDocumentIndexer.class, AutowireCapableBeanFactory.AUTOWIRE_CONSTRUCTOR, false);
-        indexer.poll();
+        var database = applicationContext.getBean(JdbcTemplate.class);
+        String targets = String.join(",", documents);
+        for (int round = 0; round < 10; round++) {
+            indexer.poll();
+            if (!Boolean.TRUE.equals(database.queryForObject("""
+                    SELECT EXISTS (SELECT FROM knowledge_document WHERE id = ANY(string_to_array(?, ',')::uuid[])
+                        AND status = 'PENDING' AND attempt_count = 0)
+                    """, Boolean.class, targets))) return;
+        }
+        throw new AssertionError("调度十轮仍未领取目标文档 " + targets);
     }
 
     private static void publishTestChunks(JdbcTemplate database, KnowledgeDocumentIndexRepository repository,
@@ -2031,6 +2883,292 @@ class AuthHttpTest {
         return assertEnvelope(response, 201, 200, "文档上传成功").read("$.data.id");
     }
 
+    @Test
+    void limitsModelChecksToEffectiveSearchScope(@Autowired JdbcTemplate db,
+                                                  @Autowired KnowledgeDocumentIndexRepository repository) throws Exception {
+        String token = registerAndLogin("profile_visibility");
+        String library = createDocumentKnowledgeBase(token);
+        String document = uploadSearchDocument(library, token, "published.md");
+        String other = uploadSearchDocument(library, token, "other.md");
+        var chunks = List.of(new Chunk(0, "已发布资料", null, new float[]{1, 0, 0}));
+        publishTestChunks(db, repository, library, document, new EmbeddingProfile("ollama", SEARCH_MODEL, 3), chunks);
+        publishTestChunks(db, repository, library, other, new EmbeddingProfile("ollama", "legacy", 3), chunks);
+        var filters = Map.of("documentIds", List.of(document));
+        var input = Map.of("knowledgeBaseId", library, "question", "已发布资料", "filters", filters);
+        var request = applicationRequest("POST", SEARCH, token, input);
+        var first = assertEnvelope(send(request), 200, 200);
+        assertThat(first.<List<String>>read("$.data.records[*].documentId")).containsExactly(document);
+        assertCachedSearch(first, assertEnvelope(send(request), 200, 200));
+
+        db.update("UPDATE knowledge_document SET review_state='ARCHIVED',search_revision=gen_random_uuid() WHERE id=?",
+                UUID.fromString(document));
+        assertThat(assertEnvelope(send(request), 200, 200).<List<String>>read("$.data.records")).isEmpty();
+        var noModel = Map.of("knowledgeBaseId", library, "question", EMBEDDING_FAILURE_QUESTION, "filters", filters);
+        assertThat(assertEnvelope(send(applicationRequest("POST", SEARCH, token, noModel)), 200, 200)
+                .<String>read("$.data.libraries[0].status")).isEqualTo("EMPTY");
+        assertEnvelope(search(library, token, "未限制范围时仍提示索引模型不匹配", null), 409, 1007);
+    }
+
+    @Test
+    void checksKnowledgeRetrievalTuning(@Autowired JdbcTemplate db,@Autowired KnowledgeDocumentIndexRepository repository,
+            @Autowired com.serliunx.langchain.knowledge.index.RetrievalRegressionWorker worker) throws Exception {
+        String token=registerAndLogin("tuning_owner"), other=registerAndLogin("tuning_user");
+        String library=createDocumentKnowledgeBase(token), first=uploadSearchDocument(library,token,"one.md");
+        String second=uploadSearchDocument(library,token,"two.md");
+        var profile=new EmbeddingProfile("ollama",SEARCH_MODEL,3);
+        publishTestChunks(db,repository,library,first,profile,List.of(
+                new Chunk(0,"Proxmox VE 9 使用 vfio-pci 直通","部署",new float[]{1,0,0})));
+        publishTestChunks(db,repository,library,second,profile,List.of(
+                new Chunk(0,"Proxmox VE 9 使用 i915 测试","部署",new float[]{0,1,0})));
+        String path=SEARCH+"/tuning", monitor=path+"/monitor", read=monitor+knowledgeBaseQuery(library);
+        var settings=Map.of("knowledgeBaseId",library,"strategy",Map.of("mode","KEYWORD"));
+        assertEnvelope(send(applicationRequest("PUT",SEARCH+"/strategy",token,settings)),200,200);
+        String expression="expr:\"ＰＲＯＸＭＯＸ ve 9\" (vfio-pci OR i915) NOT 测试";
+        var precise=assertEnvelope(search(library,token,expression,null),200,200);
+        assertThat(precise.<List<String>>read("$.data.records[*].documentId")).containsExactly(first);
+        assertThat(precise.<Number>read("$.data.records[0].scoreDetails.rankFusion").doubleValue()).isPositive();
+        assertEnvelope(search(library,token,"expr:(未闭合",null),400,1000);
+        var input=Map.of("knowledgeBaseId",library,"kind","SYNONYM","phrase","PVE","aliases",List.of("Proxmox VE"));
+        assertEnvelope(send(applicationRequest("POST",path,other,input)),404,3002);
+        assertThat(assertEnvelope(search(library,token,"PVE",null),200,200).<List<String>>read("$.data.records")).isEmpty();
+        assertEnvelope(send(applicationRequest("POST",path,token,input)),200,200);
+        var hits=assertEnvelope(search(library,token,"PVE",null),200,200);
+        assertThat(hits.<List<String>>read("$.data.records[*].documentId")).containsExactlyInAnyOrder(first,second);
+        assertCachedSearch(hits,assertEnvelope(search(library,token,"PVE",null),200,200));
+        getPage(path+knowledgeBaseQuery(library)+"&keyword=Proxmox&size=1&page=2",token,2,1,1);
+        var pin=Map.of("knowledgeBaseId",library,"kind","PIN","phrase","PVE","documentId",second);
+        assertEnvelope(send(applicationRequest("POST",path,token,pin)),200,200);
+        var ranked=assertEnvelope(search(library,token,"PVE",null),200,200);
+        assertThat(ranked.<String>read("$.data.records[0].documentId")).isEqualTo(second);
+        assertThat(ranked.<Number>read("$.data.records[0].score").doubleValue()).isEqualTo(1d);
+        var constrained=Map.of("knowledgeBaseId",library,"question","PVE","filters",Map.of("documentIds",List.of(first)));
+        var filtered=assertEnvelope(send(applicationRequest("POST",SEARCH,token,constrained)),200,200);
+        assertThat(filtered.<List<String>>read("$.data.records[*].documentId")).containsExactly(first);
+        var sample=Map.of("name","自动回归","samples",List.of(Map.of("question","PVE","documentIds",List.of(second))));
+        String evaluation=assertEnvelope(send(applicationRequest("POST",SEARCH+"/evaluations",token,sample)),200,200)
+                .read("$.data.evaluationId");
+        var watch=Map.of("knowledgeBaseId",library,"evaluationId",evaluation,"tolerance",0.1);
+        assertEnvelope(send(applicationRequest("POST",monitor,token,watch)),200,200);
+        worker.poll();
+        assertThat(assertEnvelope(send(authenticatedRequest(read,token).GET().build()),200,200)
+                .<String>read("$.data.state")).isEqualTo("BASELINE");
+        var hide=Map.of("knowledgeBaseId",library,"kind","HIDE","phrase","PVE","documentId",second);
+        assertEnvelope(send(applicationRequest("POST",path,token,hide)),200,200);
+        db.update("UPDATE knowledge_search_monitor SET next_check=now() WHERE knowledge_base_id=?",UUID.fromString(library));
+        worker.poll();
+        assertThat(assertEnvelope(send(authenticatedRequest(read,token).GET().build()),200,200)
+                .<String>read("$.data.state")).isEqualTo("REGRESSION");
+        assertEnvelope(send(authenticatedRequest(read,token).DELETE().build()),200,200);
+        assertThat(assertEnvelope(search(library,token,"PVE",null),200,200)
+                .<List<String>>read("$.data.records[*].documentId")).containsExactly(first);
+    }
+
+    @Test
+    void verifiesSearchStrategyEvaluationAndGraph(@Autowired JdbcTemplate database,
+                                                 @Autowired KnowledgeDocumentIndexRepository repository) throws Exception {
+        String token = registerAndLogin("search_lab_owner");
+        String other = registerAndLogin("search_lab_other");
+        String library = createDocumentKnowledgeBase(token);
+        String document = uploadSearchDocument(library, token, "guide.md");
+        var profile = new EmbeddingProfile("ollama", SEARCH_MODEL, 3);
+        publishTestChunks(database, repository, library, document, profile, List.of(
+                new Chunk(0, "本段已停用，包含 Redis。", "停用", new float[]{1, 0, 0}),
+                new Chunk(1, "Redis PostgreSQL 缓存版本", "部署", new float[]{0, 1, 0}),
+                new Chunk(2, "后续步骤", "校验", new float[]{1, 0, 0})));
+        database.update("UPDATE knowledge_document_chunk SET disabled=true WHERE document_id=? AND chunk_index=0",
+                UUID.fromString(document));
+        database.update("UPDATE knowledge_file SET tag_list='运维,内网' WHERE id IN (SELECT file_id FROM knowledge_document WHERE id=?)",
+                UUID.fromString(document));
+        String strategy = SEARCH + "/strategy";
+        String evaluations = SEARCH + "/evaluations";
+        var configuration = Map.of("knowledgeBaseId", library, "strategy", Map.of("mode", "KEYWORD", "contextWindow", 2,
+                "topK", 1), "filters", Map.of("tags", List.of("运维"), "formats", List.of("MARKDOWN"),
+                "documentIds", List.of(document), "from", "2020-01-01T00:00:00Z"));
+        assertEnvelope(send(applicationRequest("PUT", strategy, token, configuration)), 200, 200);
+        assertEnvelope(send(applicationRequest("PUT", strategy, other, configuration)), 404, 3002);
+        assertEnvelope(send(authenticatedRequest(strategy + knowledgeBaseQuery(library), other).GET().build()), 404, 3002);
+        var saved = assertEnvelope(send(authenticatedRequest(strategy + knowledgeBaseQuery(library), token).GET().build()), 200, 200);
+        assertThat(saved.<String>read("$.data.strategy.mode")).isEqualTo("KEYWORD");
+        var keyword = assertEnvelope(search(library, token, "Redis", null), 200, 200);
+        assertThat(keyword.<List<String>>read("$.data.diagnostics[*].channel")).containsExactly("TITLE", "BODY");
+        assertThat(keyword.<List<Integer>>read("$.data.records[*].chunkIndex")).containsExactly(1);
+        assertThat(keyword.<List<Integer>>read("$.data.records[0].context[*].chunkIndex")).containsExactly(2);
+        String chunk = keyword.read("$.data.records[0].chunkId");
+        assertCachedSearch(keyword, assertEnvelope(search(library, token, "Redis", null), 200, 200));
+        var blocked = assertEnvelope(send(applicationRequest("POST", SEARCH, token, Map.of("knowledgeBaseId", library,
+                "question", "Redis", "filters", Map.of("tags", List.of("外网"))))), 200, 200);
+        assertThat(blocked.<List<Object>>read("$.data.records")).isEmpty();
+        var vector = assertEnvelope(send(applicationRequest("POST", SEARCH, token, Map.of("knowledgeBaseId", library,
+                "question", "Redis", "strategy", Map.of("mode", "VECTOR", "minScore", 0.9, "topK", 2)))), 200, 200);
+        assertThat(vector.<List<Integer>>read("$.data.records[*].chunkIndex")).containsExactly(2);
+        assertThat(vector.<List<String>>read("$.data.diagnostics[*].channel")).containsExactly("VECTOR");
+        assertEnvelope(send(applicationRequest("POST", SEARCH, token, Map.of("knowledgeBaseId", library, "question", "Redis",
+                "strategy", Map.of("mode", "VECTOR", "vectorWeight", 0)))), 400, 1000);
+        String graph = SEARCH + "/graph" + knowledgeBaseQuery(library) + "&term=redis";
+        var evidence = assertEnvelope(send(authenticatedRequest(graph, token).GET().build()), 200, 200);
+        assertThat(evidence.<List<String>>read("$.data.nodes[*].term")).contains("redis", "postgresql");
+        assertThat(evidence.<List<String>>read("$.data.edges[*].sources[*].chunkId")).containsOnly(chunk);
+        assertEnvelope(send(authenticatedRequest(graph, other).GET().build()), 404, 3002);
+
+        var input = Map.of("name", "检索回归", "samples", List.of(Map.of("question", "Redis", "documentIds", List.of(document)),
+                Map.of("question", "不存在的词条xyz", "chunkIds", List.of(chunk))));
+        var created = assertEnvelope(send(applicationRequest("POST", evaluations, token, input)), 200, 200);
+        String id = created.read("$.data.evaluationId");
+        assertEnvelope(send(applicationRequest("POST", evaluations, other, input)), 400, 1000);
+        var run = Map.of("evaluationId", id, "plans", List.of(
+                Map.of("name", "关键词", "knowledgeBaseIds", List.of(library)),
+                Map.of("name", "向量", "knowledgeBaseIds", List.of(library), "strategy", Map.of("mode", "VECTOR"))));
+        assertEnvelope(send(applicationRequest("POST", evaluations + "/run", other, run)), 404, 1004);
+        var report = assertEnvelope(send(applicationRequest("POST", evaluations + "/run", token, run)), 200, 200);
+        assertThat(report.<List<Object>>read("$.data.results")).hasSize(2);
+        for (String metric : List.of("hitAtK", "recallAtK", "mrr")) {
+            assertThat(report.<Number>read("$.data.results[0]." + metric).doubleValue()).isEqualTo(0.5);
+        }
+        var history = assertEnvelope(send(authenticatedRequest(evaluations + "/history?evaluationId=" + id, token)
+                .GET().build()), 200, 200);
+        assertThat(history.<String>read("$.data.records[0].runId")).isEqualTo(report.<String>read("$.data.runId"));
+        assertEnvelope(send(authenticatedRequest(evaluations + "?evaluationId=" + id, other).DELETE().build()), 404, 1004);
+        assertEnvelope(send(authenticatedRequest(evaluations + "?evaluationId=" + id, token).DELETE().build()), 200, 200);
+    }
+
+    @Test
+    void verifiesStrategyPriorityRerankFiltersAndCacheInvalidation(@Autowired JdbcTemplate database,
+                                                                  @Autowired KnowledgeDocumentIndexRepository repository)
+            throws Exception {
+        String token = registerAndLogin("strategy_weights");
+        String library = createDocumentKnowledgeBase(token);
+        String document = uploadSearchDocument(library, token, "weights.md");
+        var profile = new EmbeddingProfile("ollama", SEARCH_MODEL, 3);
+        publishTestChunks(database, repository, library, document, profile, List.of(
+                new Chunk(0, "仅标题", "Redis", new float[]{0, 1, 0}),
+                new Chunk(1, "Redis", "正文", new float[]{0, 1, 0}),
+                new Chunk(2, "Redis", "正文", new float[]{0, 1, 0}),
+                new Chunk(3, "仅向量", "兜底", new float[]{1, 0, 0})));
+        String instant = "2026-01-01T00:00:00Z";
+        database.update("UPDATE knowledge_document SET created_at=CAST(? AS timestamptz) WHERE id=?", instant, UUID.fromString(document));
+        String file = database.queryForObject("SELECT file_id::text FROM knowledge_document WHERE id=?",
+                String.class, UUID.fromString(document));
+        assertEnvelope(send(applicationRequest("PUT", ACCOUNT_FILES + "/organize", token,
+                Map.of("fileId", file, "tags", List.of("内部", "技术")))), 200, 200);
+        var inherited = assertEnvelope(search(library, token, "Redis", null), 200, 200);
+        assertThat(inherited.<Integer>read("$.data.libraries[0].strategy.topK")).isEqualTo(5);
+        assertThat(inherited.<Integer>read("$.data.records[0].chunkIndex")).isZero();
+        var config = Map.of("knowledgeBaseId", library, "strategy", Map.of("topK", 1, "mode", "KEYWORD",
+                "rerankModel", "RRF", "titleWeight", 0.1, "keywordWeight", 4), "filters", Map.of("tags", List.of("技术")));
+        assertEnvelope(send(applicationRequest("PUT", SEARCH + "/strategy", token, config)), 200, 200);
+        var byLibrary = assertEnvelope(search(library, token, "Redis", null), 200, 200);
+        assertThat(byLibrary.<String>read("$.data.cache")).isEqualTo("MISS");
+        assertThat(byLibrary.<List<String>>read("$.data.records[*].content")).containsExactly("Redis");
+        assertThat(byLibrary.<Number>read("$.data.records[0].score").doubleValue()).isCloseTo(4.0 / 4.1, within(1e-6));
+        assertThat(byLibrary.<Integer>read("$.data.records[0].ranks.BODY")).isOne();
+        assertThat(byLibrary.<List<Number>>read("$.data.diagnostics[*].count")).containsExactly(1, 2);
+        assertThat(byLibrary.<List<Number>>read("$.data.diagnostics[*].elapsedMs"))
+                .allSatisfy(t -> assertThat(t.doubleValue()).isNotNegative());
+        var filters = Map.of("from", instant, "formats", List.of("markdown"), "tags", List.of("不匹配", "技术"));
+        var request = Map.of("knowledgeBaseId", library, "question", "Redis", "topK", 3,
+                "strategy", Map.of("topK", 2, "deduplicate", false), "filters", filters);
+        var overridden = assertEnvelope(send(applicationRequest("POST", SEARCH, token, request)), 200, 200);
+        assertThat(overridden.<List<String>>read("$.data.records[*].content")).containsExactly("Redis", "Redis", "仅标题");
+        assertThat(overridden.<Integer>read("$.data.libraries[0].strategy.topK")).isEqualTo(3);
+        var normalized = Map.of("knowledgeBaseIds", List.of(library), "question", "Redis", "strategy",
+                Map.of("topK", 3, "deduplicate", false), "filters", Map.of("from", "2026-01-01T08:00:00+08:00",
+                        "formats", List.of("MARKDOWN"), "tags", List.of("技术", "不匹配", "技术")));
+        assertCachedSearch(overridden, assertEnvelope(send(applicationRequest("POST", SEARCH, token, normalized)), 200, 200));
+        for (var excluded : List.of(Map.of("to", instant), Map.of("from", "2026-01-01T00:00:01Z"),
+                Map.of("formats", List.of("PDF")), Map.of("documentIds", List.of(UUID.randomUUID().toString())))) {
+            var query = Map.of("knowledgeBaseId", library, "question", "Redis", "filters", excluded);
+            assertThat(assertEnvelope(send(applicationRequest("POST", SEARCH, token, query)), 200, 200)
+                    .<List<Object>>read("$.data.records")).isEmpty();
+        }
+        for (var invalid : List.of(Map.of("filters", Map.of("from", instant, "to", instant)),
+                Map.of("filters", Map.of("formats", List.of("XYZ"))), Map.of("strategy", Map.of("topK", 21)),
+                Map.of("strategy", Map.of("contextWindow", -1)), Map.of("strategy", Map.of("minScore", 1.1)),
+                Map.of("strategy", Map.of("topK", 1.5)), Map.of("strategy", Map.of("mode", "UNKNOWN")),
+                Map.of("strategy", Map.of("rerankModel", "UNKNOWN")))) {
+            var fields = new LinkedHashMap<String, Object>(invalid);
+            fields.put("knowledgeBaseId", library);
+            fields.put("question", "Redis");
+            var response = send(applicationRequest("POST", SEARCH, token, fields));
+            assertThat(response.statusCode()).as("拒绝非法配置 %s", invalid).isEqualTo(400);
+            assertEnvelope(response, 400, 1000);
+        }
+        assertEnvelope(send(applicationRequest("PUT", ACCOUNT_FILES + "/organize", token,
+                Map.of("fileId", file, "tags", List.of("内部")))), 200, 200);
+        var retagged = assertEnvelope(search(library, token, "Redis", null), 200, 200);
+        assertThat(retagged.<String>read("$.data.cache")).isEqualTo("MISS");
+        assertThat(retagged.<List<Object>>read("$.data.records")).isEmpty();
+        assertEnvelope(send(applicationRequest("PUT", SEARCH + "/strategy", token, Map.of("knowledgeBaseId", library))), 200, 200);
+        var reset = assertEnvelope(search(library, token, "Redis", null), 200, 200);
+        assertThat(reset.<String>read("$.data.libraries[0].strategy.mode")).isEqualTo("HYBRID");
+        assertThat(reset.<List<String>>read("$.data.records[*].content")).hasSize(3);
+    }
+
+    @Test
+    void verifiesMultiScopePrivacyAndPermissionBeforeCache(@Autowired JdbcTemplate database,
+                                                           @Autowired KnowledgeDocumentIndexRepository repository)
+            throws Exception {
+        String token = registerAndLogin("search_scope_owner");
+        String other = registerAndLogin("search_scope_other");
+        String first = createDocumentKnowledgeBase(token);
+        String second = createDocumentKnowledgeBase(token);
+        String foreign = createDocumentKnowledgeBase(other);
+        String document = uploadSearchDocument(first, token, "access.md");
+        var profile = new EmbeddingProfile("ollama", SEARCH_MODEL, 3);
+        publishTestChunks(database, repository, first, document, profile, List.of(
+                new Chunk(0, "查询命中这一片", "公开", new float[]{1, 0, 0}),
+                new Chunk(1, "附录", "公开", new float[]{0, 1, 0})));
+        var options = Map.of("mode", "KEYWORD", "contextWindow", 1);
+        var shared = Map.of("knowledgeBaseIds", List.of(first, second), "question", "查询命中", "strategy", options);
+        var loaded = assertEnvelope(send(applicationRequest("POST", SEARCH, token, shared)), 200, 200);
+        assertThat(loaded.<List<String>>read("$.data.libraries[*].status")).containsExactlyInAnyOrder("HIT", "EMPTY");
+        assertThat(loaded.<List<String>>read("$.data.records[0].context[*].content")).containsExactly("附录");
+        var partial = issueOpenCredentials(token, "仅第二库", List.of(second));
+        var full = issueOpenCredentials(token, "允许两库", List.of(first, second));
+        assertEnvelope(openWrite(partial, "POST", OPEN_SEARCH, shared), 404, 3002);
+        assertCachedSearch(loaded, assertEnvelope(openWrite(full, "POST", OPEN_SEARCH, shared), 200, 200));
+        // 同一账号的开放调用与平台缓存命中计入同一日窗口，并发被禁止时不可继续取缓存。
+        UUID owner = database.queryForObject("SELECT owner_account_id FROM knowledge_base WHERE id=?",
+                UUID.class, UUID.fromString(first));
+        String override = "UPDATE sys_account_quota SET overrides=jsonb_build_object(?::text,?::bigint) WHERE account_id=?";
+        database.update(override, "dailySearches", 2, owner);
+        assertEnvelope(send(applicationRequest("POST", SEARCH, token, shared)), 429, 8109);
+        database.update(override, "searchConcurrency", 0, owner);
+        assertEnvelope(openWrite(full, "POST", OPEN_SEARCH, shared), 429, 8301);
+        database.update("UPDATE sys_account_quota SET overrides='{}'::jsonb WHERE account_id=?", owner);
+        assertThat(database.queryForObject("SELECT used FROM sys_quota_usage WHERE account_id=? AND quota_key='dailySearches'",
+                Long.class, owner)).isEqualTo(2L);
+        assertEnvelope(send(applicationRequest("POST", SEARCH, other, shared)), 404, 3002);
+        assertEnvelope(multiSearch(token, List.of(first, foreign), "未授权请求", 2), 404, 3002);
+        var outside = Map.of("knowledgeBaseIds", List.of(second), "question", "查询命中", "strategy", options,
+                "filters", Map.of("documentIds", List.of(document)));
+        assertThat(assertEnvelope(openWrite(partial, "POST", OPEN_SEARCH, outside), 200, 200)
+                .<List<Object>>read("$.data.records")).isEmpty();
+        for (String value : List.of("Bearer secret-key", "contact me@domain.example 12345678901", "一般问题")) {
+            var miss = Map.of("knowledgeBaseIds", List.of(first, second), "question", value, "strategy", options);
+            assertEnvelope(send(applicationRequest("POST", SEARCH, token, miss)), 200, 200);
+        }
+        var labels = database.queryForList("SELECT question FROM knowledge_search_activity WHERE knowledge_base_id=?",
+                String.class, UUID.fromString(first));
+        assertThat(labels).contains("", "一般问题");
+        assertThat(String.join(" ", labels)).doesNotContain("查询命中", "未授权请求", "secret-key", "me@domain", "12345678901");
+        assertThat(database.queryForObject("SELECT sum(searches) FROM knowledge_search_activity WHERE knowledge_base_id=?",
+                Long.class, UUID.fromString(first))).isEqualTo(5L);
+        var charts = assertEnvelope(send(authenticatedRequest("/api/workspace/charts?days=7", token).GET().build()), 200, 200);
+        assertThat(charts.<List<String>>read("$.data.misses[*].label")).contains("一般问题");
+        var isolated = assertEnvelope(send(authenticatedRequest("/api/workspace/charts?days=7", other).GET().build()), 200, 200);
+        assertThat(isolated.<List<Object>>read("$.data.misses")).isEmpty();
+        assertThat(isolated.<List<Object>>read("$.data.popular")).isEmpty();
+    }
+
+    private static void assertCachedSearch(DocumentContext original, DocumentContext hit) {
+        assertThat(hit.<String>read("$.data.cache")).isEqualTo("HIT");
+        assertThat(hit.<String>read("$.data.requestId")).isNotBlank().isNotEqualTo(original.<String>read("$.data.requestId"));
+        assertThat(hit.<Number>read("$.data.elapsedMs").longValue()).isNotNegative();
+        for (String field : List.of("records", "libraries", "diagnostics")) {
+            assertThat(hit.<List<Object>>read("$.data." + field)).isEqualTo(original.<List<Object>>read("$.data." + field));
+        }
+    }
+
     private HttpResponse<String> search(String knowledgeBaseId, String token, String question, Integer topK) throws Exception {
         var fields = new LinkedHashMap<String, Object>();
         if (knowledgeBaseId != null) {
@@ -2093,9 +3231,21 @@ class AuthHttpTest {
                 .method(method, HttpRequest.BodyPublishers.ofString(JsonPath.parse(fields).jsonString())).build();
     }
 
+    @Autowired
+    private JdbcTemplate accountFixture;
+
     private String registerAndLogin(String username) throws Exception {
         String body = credentials(username);
         assertEnvelope(send(post(REGISTER, body)), 201, 200, "账号创建成功");
+        // 原有业务回归涉及多个开放接口和批量建库，显式分配开发者角色与额度。
+        accountFixture.update("""
+                INSERT INTO sys_account_role SELECT a.id,r.id FROM account a,sys_role r
+                WHERE a.username=? AND r.code='DEVELOPER'
+                """, username);
+        accountFixture.update("""
+                UPDATE sys_account_quota SET template_id=(SELECT id FROM sys_quota_template WHERE code='DEVELOPER')
+                WHERE account_id=(SELECT id FROM account WHERE username=?)
+                """, username);
         return login(body);
     }
 

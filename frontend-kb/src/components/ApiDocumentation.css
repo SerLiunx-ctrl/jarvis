@@ -424,6 +424,20 @@
   .api-docs-table:not(.api-docs-error-table) :is(tbody th, td:nth-child(2)) { white-space: normal; overflow-wrap: anywhere; }
 }
 
+@media (max-width: 560px) {
+  #mcp .api-docs-table, #mcp .api-docs-table tbody { display: block; }
+  #mcp .api-docs-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  #mcp .api-docs-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 8px;
+    padding: 8px;
+  }
+  #mcp .api-docs-table tr + tr { border-top: 1px solid var(--line); }
+  #mcp .api-docs-table :is(td, th) { padding: 0; border: 0; }
+  #mcp .api-docs-table td:last-child { grid-column: 1 / -1; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .api-docs-button { transition: none; }
 }

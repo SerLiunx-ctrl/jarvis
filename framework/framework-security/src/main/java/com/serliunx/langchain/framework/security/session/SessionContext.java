@@ -26,6 +26,15 @@ public final class SessionContext {
         return accountId(requireAuthentication());
     }
 
+    /** 读取已校验令牌对应的随机会话标识，供账号会话列表标记当前登录。 */
+    public static UUID requireSessionId() {
+        Object id = requireAuthentication().getTokenAttributes().get("sessionId");
+        if (!(id instanceof String value)) {
+            throw invalidSession();
+        }
+        return UUID.fromString(value);
+    }
+
     /**
      * 读取当前已认证 Bearer 会话的原始令牌，用于撤销当前会话。
      *

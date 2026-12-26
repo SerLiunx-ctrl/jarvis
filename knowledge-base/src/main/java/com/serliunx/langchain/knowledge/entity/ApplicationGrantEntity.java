@@ -24,4 +24,5 @@ public class ApplicationGrantEntity {
 
     private UUID applicationId;
     private UUID knowledgeBaseId;
+    private int permissions;
 }

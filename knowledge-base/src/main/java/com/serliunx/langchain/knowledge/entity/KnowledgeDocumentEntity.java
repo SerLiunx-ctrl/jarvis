@@ -25,11 +25,20 @@ public class KnowledgeDocumentEntity {
 
     private UUID knowledgeBaseId;
     private UUID fileId;
+    private Integer sourceVersion;
+    private Integer indexedVersion;
+    private String reviewState;
+    private String reviewNote;
+    private UUID reviewRevision;
+    private Integer priority;
+    private Boolean curated;
+    private UUID searchRevision;
     private String fileName;
     private String format;
     private long sizeBytes;
     private String storageBucket;
     private String status;
+    private Boolean paused;
     private OffsetDateTime createdAt;
     private int attemptCount;
     private OffsetDateTime nextAttemptAt;

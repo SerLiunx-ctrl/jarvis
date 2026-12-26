@@ -53,7 +53,7 @@ public class KnowledgeDocumentChunkServiceImpl implements KnowledgeDocumentChunk
     public PageResult<KnowledgeDocumentChunkResponse> list(
             UUID ownerAccountId, UUID knowledgeBaseId, UUID documentId, PageQuery query) {
         var document = documentService.find(ownerAccountId, knowledgeBaseId, documentId);
-        if (document.indexedAt() == null) {
+        if (document.indexedAt() == null || "ARCHIVED".equals(document.reviewState())) {
             return new PageResult<>(List.of(), query.page(), query.size(), 0);
         }
 
@@ -65,6 +65,7 @@ public class KnowledgeDocumentChunkServiceImpl implements KnowledgeDocumentChunk
                                 KnowledgeDocumentChunkEntity::getPageNumber, KnowledgeDocumentChunkEntity::getSheetName,
                                 KnowledgeDocumentChunkEntity::getCellRange)
                         .eq(KnowledgeDocumentChunkEntity::getDocumentId, document.id())
+                        .eq(KnowledgeDocumentChunkEntity::getDisabled, false)
                         .orderByAsc(KnowledgeDocumentChunkEntity::getChunkIndex, KnowledgeDocumentChunkEntity::getId));
         var records = result.getRecords().stream().map(KnowledgeDocumentChunkServiceImpl::toResponse).toList();
         return new PageResult<>(records, result.getCurrent(), result.getSize(), result.getTotal());

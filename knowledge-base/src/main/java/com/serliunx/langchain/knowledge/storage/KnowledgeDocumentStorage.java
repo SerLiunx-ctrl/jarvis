@@ -185,6 +185,14 @@ public class KnowledgeDocumentStorage {
             case "XLS" -> "application/vnd.ms-excel";
             case "XLSX" -> "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
             case "PDF" -> "application/pdf";
+            case "PNG" -> "image/png";
+            case "JPEG" -> "image/jpeg";
+            case "PPT" -> "application/vnd.ms-powerpoint";
+            case "PPTX" -> "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+            case "CSV" -> "text/csv; charset=utf-8";
+            case "JSON" -> "application/json";
+            // 以纯文本交付标记语言，避免浏览器直接执行脚本或加载外部资源。
+            case "XML", "HTML" -> "text/plain; charset=utf-8";
             default -> throw new IllegalArgumentException("文档格式不支持保存");
         };
         try {
@@ -194,6 +202,60 @@ public class KnowledgeDocumentStorage {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, CommonApiCode.SERVICE_UNAVAILABLE,
                     "对象存储暂不可用，文档未保存", exception);
         }
+    }
+
+    /** 表示账号存储路径下的合法原件，孤立核对仅处理规范 UUID 对象。 */
+    public record Stored(UUID id,String bucket,java.time.Instant modified) {}
+
+    /** 查询原件长度，明确不存在时返回负一，网络或权限错误不视作缺失。 */
+    public long inspect(UUID owner,UUID object,UUID legacy,String bucket) throws IOException {
+        if(bucket!=null) {
+            try {
+                return requireS3().headObject(r->r.bucket(bucket).key(objectKey(owner,object,legacy))).contentLength();
+            } catch(software.amazon.awssdk.services.s3.model.S3Exception e) {
+                if(e.statusCode()==404) return -1;
+                throw e;
+            }
+        }
+        var directory=payloadDirectory(owner,legacy);
+        if(!prepareDirectory(directory,false)) return -1;
+        Path path=directory.resolve(object.toString());
+        return Files.isRegularFile(path,NOFOLLOW_LINKS)?Files.size(path):-1;
+    }
+
+    /** 限定本账号的当前对象目录和存储桶，不扫描其他账号或历史共享目录。 */
+    public java.util.List<Stored> objects(UUID owner,int limit) throws IOException {
+        var found=new java.util.ArrayList<Stored>();
+        var directory=payloadDirectory(owner,null);
+        if(prepareDirectory(directory,false)) {
+            try(var stream=Files.newDirectoryStream(directory)) {
+                for(var entry:stream) {
+                    if(!Files.isRegularFile(entry,NOFOLLOW_LINKS)) continue;
+                    UUID id=canonicalId(entry.getFileName().toString());
+                    if(id!=null) found.add(new Stored(id,null,Files.getLastModifiedTime(entry,NOFOLLOW_LINKS).toInstant()));
+                    if(found.size()>=limit) return found;
+                }
+            }
+        }
+        if(uploadBucket!=null) {
+            var prefix="knowledge-files/"+owner+"/";
+            for(var part:requireS3().listObjectsV2Paginator(r->r.bucket(uploadBucket).prefix(prefix).maxKeys(500))) {
+                for(var entry:part.contents()) {
+                    if(!entry.key().startsWith(prefix)) continue;
+                    UUID id=canonicalId(entry.key().substring(prefix.length()));
+                    if(id!=null) found.add(new Stored(id,uploadBucket,entry.lastModified()));
+                    if(found.size()>=limit) return found;
+                }
+            }
+        }
+        return found;
+    }
+
+    private static UUID canonicalId(String text) {
+        try {
+            var id=UUID.fromString(text);
+            return id.toString().equals(text)?id:null;
+        } catch(IllegalArgumentException ignored) {return null;}
     }
 
     private S3Client requireS3() {
@@ -247,10 +309,18 @@ public class KnowledgeDocumentStorage {
 
     private static void validateFormat(Path file, String format) throws IOException {
         switch (format) {
-            case "TXT", "MARKDOWN" -> validateText(file);
-            case "DOC", "XLS" -> validateBinaryHeader(file, format, FileMagic.OLE2);
-            case "DOCX", "XLSX" -> validateBinaryHeader(file, format, FileMagic.OOXML);
+            case "TXT", "MARKDOWN", "CSV", "JSON", "XML", "HTML" -> validateText(file);
+            case "DOC", "XLS", "PPT" -> validateBinaryHeader(file, format, FileMagic.OLE2);
+            case "DOCX", "XLSX", "PPTX" -> validateBinaryHeader(file, format, FileMagic.OOXML);
             case "PDF" -> validateBinaryHeader(file, format, FileMagic.PDF);
+            case "PNG", "JPEG" -> {
+                byte[] signature = java.util.HexFormat.of().parseHex(format.equals("PNG") ? "89504e470d0a1a0a" : "ffd8ff");
+                try (var input = Files.newInputStream(file)) {
+                    if (!java.util.Arrays.equals(signature, input.readNBytes(signature.length))) {
+                        throw invalidFile("图片内容与格式不符");
+                    }
+                }
+            }
             default -> throw new IllegalArgumentException("文档格式不支持保存");
         }
     }

@@ -2,6 +2,7 @@ package com.serliunx.langchain.knowledge.index;
 
 import com.serliunx.langchain.knowledge.dto.KnowledgeBaseResponse;
 import com.serliunx.langchain.knowledge.dto.KnowledgeSearchResponse;
+import com.serliunx.langchain.knowledge.dto.KnowledgeSearchSettings;
 import com.serliunx.langchain.knowledge.mapper.KnowledgeSearchMapper.SearchRevision;
 import com.serliunx.langchain.knowledge.metrics.KnowledgeSearchMetricsRecorder.CacheUse;
 import lombok.extern.slf4j.Slf4j;
@@ -60,13 +61,13 @@ public class KnowledgeSearchResultCache {
      * @param libraries 已校验的知识库及其生效设置
      * @param revisions 相同范围的知识库及文档版本
      * @param question 与实际检索一致的问题文本
-     * @param topK 实际返回上限
+     * @param settings 按知识库排序的有效检索策略和筛选
      * @param observe 上报本次 Redis 缓存访问结果
      * @param load 检索函数，异常由调用方正常处理
      * @return 已缓存的结果或新计算的结果
      */
     public KnowledgeSearchResponse getOrLoad(UUID ownerAccountId, List<KnowledgeBaseResponse> libraries,
-                                             List<SearchRevision> revisions, String question, int topK, Consumer<CacheUse> observe,
+                                             List<SearchRevision> revisions, String question, List<KnowledgeSearchSettings> settings, Consumer<CacheUse> observe,
                                              Supplier<KnowledgeSearchResponse> load) {
         if (!enabled() || revisions.size() != libraries.size()) {
             return load.get();
@@ -74,7 +75,7 @@ public class KnowledgeSearchResultCache {
 
         String key;
         try {
-            key = cacheKey(ownerAccountId, libraries, revisions, question, topK);
+            key = cacheKey(ownerAccountId, libraries, revisions, question, settings);
             var hit = read(key);
             if (hit != null) {
                 observe.accept(CacheUse.HIT);
@@ -109,11 +110,11 @@ public class KnowledgeSearchResultCache {
     }
 
     private String cacheKey(UUID ownerAccountId, List<KnowledgeBaseResponse> libraries,
-                            List<SearchRevision> revisions, String question, int topK) {
-        byte[] identity = mapper.writeValueAsBytes(List.of(ownerAccountId, libraries, revisions, question, topK));
+                            List<SearchRevision> revisions, String question, List<KnowledgeSearchSettings> settings) {
+        byte[] identity = mapper.writeValueAsBytes(List.of(ownerAccountId, libraries, revisions, question, settings));
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(identity);
-            return properties.keyPrefix() + HexFormat.of().formatHex(digest);
+            return properties.keyPrefix() + "v32:" + HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("当前运行环境不支持 SHA-256", exception);
         }

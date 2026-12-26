@@ -20,11 +20,19 @@ svg { flex-shrink: 0; vertical-align: middle; }
 
 .workspace-shell { display: grid; grid-template-columns: clamp(212px, 16vw, 246px) minmax(0, 1fr); min-height: 100dvh; }
 .sidebar { position: sticky; top: 0; height: 100dvh; padding: 0 11px 14px; background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; overflow-y: auto; z-index: 10; }
-.brand { display: flex; flex-shrink: 0; align-items: center; gap: 10px; width: 100%; min-height: 72px; padding: 12px 9px; margin: 0 0 14px; background: none; border: 0; text-align: left; }
-.brand-icon { display: grid; place-items: center; width: 34px; height: 34px; color: var(--primary-text); border: 1px solid var(--accent-border); border-radius: var(--radius-control); background: var(--accent-surface); }
-.brand strong { display: block; color: var(--primary-text); font-size: 22px; line-height: 1.05; font-weight: 760; letter-spacing: -.035em; }
-.brand-dot { color: var(--primary-text); }
-.brand small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; font-weight: 500; }
+.jarvis-logo { position: relative; display: block; width: 100%; aspect-ratio: 3 / 1; }
+.jarvis-logo img { display: block; width: 100%; height: auto; }
+/* 只提亮右侧字标，左侧图案保留原图的颜色。 */
+:root[data-theme="dark"] .jarvis-logo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, transparent 33.4%, var(--ink) 33.4%);
+  mask: url('/jarvis-logo.png') center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.brand { display: flex; flex-shrink: 0; align-items: center; width: 100%; min-height: 72px; padding: 6px 0; margin: 0 0 12px; background: none; border: 0; }
+.brand .jarvis-logo { max-width: 198px; }
 .rail-section { margin-bottom: 17px; }
 .rail-label { padding-left: 11px; margin: 0 0 8px; font-size: 12px; font-weight: 500; color: var(--subtle); }
 .sidebar nav { display: grid; gap: 2px; }
@@ -38,7 +46,7 @@ svg { flex-shrink: 0; vertical-align: middle; }
 .main-shell { min-width: 0; display: flex; flex-direction: column; }
 .topbar { height: 65px; background: var(--surface); border-bottom: 1px solid var(--line); padding-inline: var(--page-gutter); display: flex; justify-content: space-between; align-items: center; position: sticky; z-index: 8; top: 0; }
 .session-check { display: flex; min-height: 100dvh; flex-direction: column; align-items: center; justify-content: center; gap: 15px; color: var(--muted); font-size: 14px; }
-.session-check-icon { display: grid; place-items: center; width: 43px; height: 43px; border-radius: var(--radius-panel); border: 1px solid var(--accent-border); color: var(--primary-text); background: var(--accent-soft); }
+.session-check .jarvis-logo { width: min(210px, 80vw); }
 .session-check p { display: inline-flex; gap: 6px; align-items: center; }
 .breadcrumbs, .topbar-actions { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .topbar-actions { flex-shrink: 0; }

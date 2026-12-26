@@ -1,26 +1,27 @@
 package com.serliunx.langchain.knowledge.index;
 
+import com.serliunx.langchain.knowledge.service.ResourceUsageService;
 import dev.langchain4j.data.document.Document;
 import dev.langchain4j.data.document.DocumentSplitter;
 import dev.langchain4j.data.document.splitter.DocumentByCharacterSplitter;
 import dev.langchain4j.data.document.splitter.DocumentByRegexSplitter;
 import dev.langchain4j.data.segment.TextSegment;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.StringReader;
-import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-
-import static java.nio.charset.StandardCharsets.UTF_8;
 
 /**
  * 按文档结构切分正文，并保存 PDF 页码或 Excel 工作表及单元格范围。
@@ -38,13 +39,30 @@ public class KnowledgeDocumentChunker {
     private static final String SENTENCE_END_MARKS = "。！？；…．.!?;";
     private static final String SENTENCE_BOUNDARY = "(?<=[" + SENTENCE_END_MARKS + "])";
     private static final int MAX_HEADING_LENGTH = 160;
+    private final KnowledgeOcr ocr;
+    private final ResourceUsageService usage;
+
+    /** 创建未配置外部识别引擎的独立切片器。 */
+    public KnowledgeDocumentChunker() {
+        this(KnowledgeOcr.disabled());
+    }
+
+    KnowledgeDocumentChunker(KnowledgeOcr ocr) {
+        this(ocr, null);
+    }
+
+    @Autowired
+    KnowledgeDocumentChunker(KnowledgeOcr ocr, ResourceUsageService usage) {
+        this.ocr = ocr;
+        this.usage = usage;
+    }
 
     /**
      * 读取并切分文档。Markdown 标题和 Word 标题会更新片段的标题路径，Markdown 围栏内的标记作为正文。
      * 超长正文优先在 LangChain4j 识别的句子边界切分，并从原文复制片段及重叠内容。
      *
      * @param source 由调用方负责关闭的原文件流
-     * @param format 文档格式，支持 TXT、MARKDOWN、DOC、DOCX、XLS、XLSX 和 PDF
+     * @param format 文档格式，支持文本、结构化数据、网页、演示文稿、Word、Excel、PDF 和图片
      * @param maxBytes 可以读取的最大文件字节数
      * @param chunkSize 每个片段最多包含的 Unicode 码点数
      * @param overlap 相邻片段重叠的 Unicode 码点数，前一片段较短时复制其全部内容
@@ -60,32 +78,67 @@ public class KnowledgeDocumentChunker {
 
     List<TextChunk> split(InputStream source, String format, int maxBytes, int chunkSize, int overlap,
                           int maxChunks, Runnable onChunking) throws IOException {
+        return split(null, source, format, maxBytes, chunkSize, overlap, maxChunks, onChunking);
+    }
+
+    /** 对切分、预览和重建统一按原件账号实际调用的 OCR 页数计费，纯文本页不扣额度。 */
+    public List<TextChunk> split(UUID owner, InputStream source, String format, int maxBytes, int chunkSize, int overlap,
+                                 int maxChunks, Runnable onChunking) throws IOException {
+        return split(owner, source, format, maxBytes, chunkSize, overlap, maxChunks, onChunking, null);
+    }
+
+    List<TextChunk> split(UUID owner, InputStream source, String format, int maxBytes, int chunkSize, int overlap,
+                          int maxChunks, Runnable onChunking, ImageInsight image) throws IOException {
+        return split(owner,source,format,maxBytes,chunkSize,overlap,maxChunks,onChunking,image,
+                new ProcessingSession(com.serliunx.langchain.knowledge.dto.Processing.Rules.defaults(chunkSize,overlap),false));
+    }
+
+    List<TextChunk> split(UUID owner, InputStream source, String format, int maxBytes, int chunkSize, int overlap,
+                          int maxChunks, Runnable onChunking, ImageInsight image, ProcessingSession session) throws IOException {
+        Runnable beforeOcr = () -> {
+            if (usage != null) usage.ocrPage(Objects.requireNonNull(owner, "缺少 OCR 所属账号"));
+        };
         if (maxBytes < 0 || maxBytes == Integer.MAX_VALUE || chunkSize < 1 || overlap < 0
                 || overlap >= chunkSize || maxChunks < 1) {
             throw new IllegalArgumentException("文档切分参数无效");
         }
 
-        byte[] bytes = source.readNBytes(maxBytes + 1);
-        if (bytes.length > maxBytes) {
-            throw new InvalidDocumentException("文档大小超过上传限制，无法建立索引");
-        }
-        var collector = new ChunkCollector(chunkSize, overlap, maxChunks, onChunking);
-        switch (format) {
-            case "TXT", "MARKDOWN" -> {
-                try (var reader = new BufferedReader(new StringReader(decodeText(bytes)))) {
-                    if ("MARKDOWN".equals(format)) {
-                        splitMarkdown(reader, collector);
-                    } else {
-                        splitPlainText(reader, collector);
-                    }
-                }
+        var collector = new ChunkCollector(chunkSize, overlap, maxChunks, onChunking,session);
+        if ("TXT".equals(format) || "MARKDOWN".equals(format)) {
+            try (var reader = KnowledgeDocumentInput.text(source, maxBytes)) {
+                if ("MARKDOWN".equals(format)) splitMarkdown(reader, collector);
+                else splitPlainText(reader, collector);
+                return collector.result();
+            } catch (CharacterCodingException exception) {
+                throw new InvalidDocumentException("文档不是有效的 UTF-8 文本");
             }
-            case "DOC", "DOCX" -> splitWord(bytes, format, collector);
-            case "XLS", "XLSX" -> KnowledgeSpreadsheetReader.read(bytes, format, chunkSize, table -> {
+        }
+        if ("PNG".equals(format) || "JPEG".equals(format)) {
+            String text = KnowledgeDocumentInput.withFile(source, maxBytes, file -> image == null ? ocr.image(file, beforeOcr) : image.image(file));
+            try (var reader = new BufferedReader(new StringReader(text))) {
+                splitPlainText(reader, collector);
+                return collector.result();
+            }
+        }
+        return KnowledgeDocumentInput.withFile(source, maxBytes,
+                file -> splitBinary(file, format, collector, onChunking, beforeOcr, image));
+    }
+
+    private List<TextChunk> splitBinary(Path file, String format, ChunkCollector collector,
+                                        Runnable onChunking, Runnable beforeOcr, ImageInsight image) {
+        var rules=collector.session.rules;
+        switch (format) {
+            case "PPT","PPTX","HTML","XML","JSON","CSV" -> AdditionalDocumentReader.read(file,format,rules,block -> {
+                if (block.page()!=null) collector.beginSource(block.heading(),block.page(),null,null);
+                else if (block.heading()!=null && !Objects.equals(block.heading(),collector.headingPath)) collector.beginSection(block.heading());
+                collector.appendBlock(block.value());
+            });
+            case "DOC", "DOCX" -> splitWord(file, format, collector);
+            case "XLS", "XLSX" -> KnowledgeSpreadsheetReader.read(file, format, collector.chunkSize, rules.headerRows(),rules.joinColumn(),table -> {
                 collector.beginSource(table.sheetName(), null, table.sheetName(), table.cellRange());
                 collector.appendBlock(table.content());
             });
-            case "PDF" -> KnowledgePdfReader.read(bytes, page -> {
+            case "PDF" -> KnowledgePdfReader.read(file, ocr, onChunking, beforeOcr, image,rules.removeMargins(),rules.pdfColumns(), page -> {
                 collector.beginSource(null, page.number(), null, null);
                 for (String paragraph : page.content().split("\\n[ \\t]*\\n+")) {
                     collector.appendBlock(paragraph.strip());
@@ -93,25 +146,19 @@ public class KnowledgeDocumentChunker {
             });
             case null, default -> throw new InvalidDocumentException("文档格式不支持建立索引");
         }
+        if (image != null) {
+            int[] count = {0};
+            image.office(file, format, value -> {
+                collector.beginSource("内嵌图片 " + (++count[0]), null, null, null);
+                collector.appendBlock(value);
+            });
+        }
         return collector.result();
     }
 
-    private static String decodeText(byte[] bytes) {
-        String text;
-        try {
-            text = UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
-        } catch (CharacterCodingException exception) {
-            throw new InvalidDocumentException("文档不是有效的 UTF-8 文本");
-        }
-        if (text.indexOf('\0') >= 0) {
-            throw new InvalidDocumentException("文档包含无效的空字符");
-        }
-        return text.startsWith("\uFEFF") ? text.substring(1) : text;
-    }
-
-    private static void splitWord(byte[] bytes, String format, ChunkCollector collector) {
+    private static void splitWord(Path file, String format, ChunkCollector collector) {
         var headings = new String[KnowledgeWordDocumentReader.MAX_HEADING_LEVEL];
-        KnowledgeWordDocumentReader.read(bytes, format, block -> {
+        KnowledgeWordDocumentReader.read(file, format, block -> {
             if (block.headingLevel() > 0 && !isBlank(block.content())) {
                 beginSection(collector, headings, block.headingLevel(), block.content().replace('\n', ' ').strip());
             }
@@ -122,6 +169,7 @@ public class KnowledgeDocumentChunker {
     private static void splitPlainText(BufferedReader reader, ChunkCollector collector) throws IOException {
         var paragraph = new StringBuilder();
         for (String line; (line = reader.readLine()) != null; ) {
+            if (paragraph.length() >= 1024 * 1024) flushBlock(paragraph, collector);
             if (isBlank(line)) {
                 flushBlock(paragraph, collector);
             } else {
@@ -136,6 +184,7 @@ public class KnowledgeDocumentChunker {
         var headings = new String[6];
         Fence openFence = null;
         for (String line; (line = reader.readLine()) != null; ) {
+            if (paragraph.length() >= 1024 * 1024) flushBlock(paragraph, collector);
             if (openFence != null) {
                 appendLine(paragraph, line);
                 if (openFence.closesWith(line)) {
@@ -254,20 +303,25 @@ public class KnowledgeDocumentChunker {
 
     private static final class ChunkCollector {
 
+        // 单份结果包括切片重叠部分。限制累计字符，避免极大切片或高重叠参数放大内存。
+        private static final int MAX_RESULT_CHARS = 32 * 1024 * 1024;
         private final int chunkSize;
         private final int overlap;
         private final int maxChunks;
         private final List<TextChunk> chunks = new ArrayList<>();
         private final StringBuilder pending = new StringBuilder();
         private int pendingSize;
+        private int collectedCharacters;
         private int previousChunkSize;
         private String headingPath;
         private Integer pageNumber;
         private String sheetName;
         private String cellRange;
         private Runnable onChunking;
+        private final ProcessingSession session;
 
-        private ChunkCollector(int chunkSize, int overlap, int maxChunks, Runnable onChunking) {
+        private ChunkCollector(int chunkSize, int overlap, int maxChunks, Runnable onChunking,ProcessingSession session) {
+            this.session=session;
             this.chunkSize = chunkSize;
             this.overlap = overlap;
             this.maxChunks = maxChunks;
@@ -276,7 +330,10 @@ public class KnowledgeDocumentChunker {
 
         private void beginSection(String path) {
             flush();
-            headingPath = path;
+            headingPath = session.field(path);
+            if (headingPath!=null && headingPath.codePointCount(0,headingPath.length())>1024) {
+                headingPath=headingPath.substring(0,headingPath.offsetByCodePoints(0,1024));
+            }
         }
 
         private void beginSource(String heading, Integer page, String sheet, String range) {
@@ -284,11 +341,12 @@ public class KnowledgeDocumentChunker {
             // 页和单元格范围必须准确覆盖片段正文，重叠只在同一来源范围内保留。
             previousChunkSize = 0;
             pageNumber = page;
-            sheetName = sheet;
+            sheetName = session.field(sheet);
             cellRange = range;
         }
 
         private void appendBlock(String content) {
+            content=session.text(content);
             if (isBlank(content)) {
                 return;
             }
@@ -298,6 +356,7 @@ public class KnowledgeDocumentChunker {
             }
             int size = content.codePointCount(0, content.length());
             if (pendingSize > 0 && size <= chunkSize - pendingSize - 2) {
+                checkBudget(content.length() + 2);
                 pending.append("\n\n").append(content);
                 pendingSize += 2 + size;
                 return;
@@ -332,9 +391,12 @@ public class KnowledgeDocumentChunker {
                         : splitEnd(content, start, capacity, leadingWhitespace + 1);
                 int consumed = content.codePointCount(start, end);
 
+                checkBudget(end - start + separator);
                 if (prefixSize > 0) {
                     String previous = chunks.getLast().content();
-                    pending.append(previous, previous.offsetByCodePoints(previous.length(), -prefixSize), previous.length());
+                    int from = previous.offsetByCodePoints(previous.length(), -prefixSize);
+                    checkBudget(previous.length() - from + end - start + separator);
+                    pending.append(previous, from, previous.length());
                 }
                 pending.append("\n".repeat(separator)).append(content, start, end);
                 pendingSize = prefixSize + separator + consumed;
@@ -412,6 +474,12 @@ public class KnowledgeDocumentChunker {
             return -1;
         }
 
+        private void checkBudget(int additional) {
+            if (additional > MAX_RESULT_CHARS - collectedCharacters - pending.length()) {
+                throw new InvalidDocumentException("切片正文总量过大，请分卷上传或降低重叠长度");
+            }
+        }
+
         private void flush() {
             if (pendingSize == 0) {
                 return;
@@ -420,6 +488,7 @@ public class KnowledgeDocumentChunker {
                 throw new InvalidDocumentException("文档生成的片段过多，无法建立索引");
             }
             chunks.add(new TextChunk(pending.toString(), headingPath, pageNumber, sheetName, cellRange));
+            collectedCharacters += pending.length();
             previousChunkSize = pendingSize;
             pending.setLength(0);
             pendingSize = 0;

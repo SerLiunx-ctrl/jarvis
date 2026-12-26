@@ -1,11 +1,13 @@
 package com.serliunx.langchain.knowledge.controller;
 
+import com.serliunx.langchain.framework.permission.RequirePermission;
 import com.serliunx.langchain.framework.common.web.ApiResult;
 import com.serliunx.langchain.framework.common.web.PageQuery;
 import com.serliunx.langchain.framework.common.web.PageResult;
 import com.serliunx.langchain.framework.security.session.SessionContext;
 import com.serliunx.langchain.knowledge.dto.KnowledgeFileRenameRequest;
 import com.serliunx.langchain.knowledge.dto.KnowledgeFileResponse;
+import com.serliunx.langchain.knowledge.dto.FileRevision;
 import com.serliunx.langchain.knowledge.service.KnowledgeFileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -63,15 +65,18 @@ public class KnowledgeFileController {
     }
 
     /**
-     * 分页查询当前登录账号的文件与引用情况。
+     * 按指定列排序后分页查询当前登录账号的文件与引用情况。
      *
      * @param page 从 1 开始的页码
      * @param size 每页条数
      * @param name 可选的文件名搜索词
      * @param format 可选的文件格式
      * @param referenced 可选的知识库引用状态
+     * @param sortBy 排序字段，默认 createdAt
+     * @param sortOrder 排序方向，默认 desc
      * @return 当前页文件资料及分页统计
      */
+    @RequirePermission("document:read")
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "查询账号文件")
     @ApiResponse(responseCode = "200", description = "文件列表查询成功", useReturnTypeSchema = true)
@@ -82,12 +87,19 @@ public class KnowledgeFileController {
             @RequestParam(name = "size", defaultValue = "" + PageQuery.DEFAULT_SIZE) int size,
             @Parameter(description = "文件名称包含的文字，忽略大小写")
             @RequestParam(name = "name", required = false) String name,
-            @Parameter(description = "可选的文件格式", schema = @Schema(allowableValues = {"TXT", "MARKDOWN", "DOC", "DOCX", "XLS", "XLSX", "PDF"}))
+            @Parameter(description = "可选的文件格式", schema = @Schema(allowableValues = {"TXT", "MARKDOWN", "DOC", "DOCX", "XLS", "XLSX", "PDF", "PNG", "JPEG", "PPT", "PPTX", "CSV", "JSON", "XML", "HTML"}))
             @RequestParam(name = "format", required = false) String format,
             @Parameter(description = "为 true 时筛选被知识库引用的文件，为 false 时筛选未引用的文件")
-            @RequestParam(name = "referenced", required = false) Boolean referenced) {
-        return ApiResult.success(files.list(SessionContext.requireAccountId(), name, format, referenced,
-                new PageQuery(page, size)), "文件列表查询成功");
+            @RequestParam(name = "referenced", required = false) Boolean referenced,
+            @Parameter(description = "文件夹完整路径，空字符串表示根目录") @RequestParam(name = "folder", required = false) String folder,
+            @Parameter(description = "匹配文件标签") @RequestParam(name = "tag", required = false) String tag,
+            @Parameter(description = "按 SHA-256 摘要查找相同文件") @RequestParam(name = "sha256", required = false) String sha256,
+            @Parameter(description = "排序字段", schema = @Schema(allowableValues = {"fileName", "format", "sizeBytes", "createdAt"}))
+            @RequestParam(name = "sortBy", defaultValue = "createdAt") String sortBy,
+            @Parameter(description = "排序方向", schema = @Schema(allowableValues = {"asc", "desc"}))
+            @RequestParam(name = "sortOrder", defaultValue = "desc") String sortOrder) {
+        return ApiResult.success(files.list(SessionContext.requireAccountId(), name, format, referenced, folder, tag, sha256,
+                new PageQuery(page, size), sortBy, sortOrder), "文件列表查询成功");
     }
 
     /**
@@ -96,6 +108,7 @@ public class KnowledgeFileController {
      * @param fileId 文件标识
      * @return 当前账号的文件详情
      */
+    @RequirePermission("document:read")
     @GetMapping(path = "/detail", produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "查询账号文件详情")
     @ApiResponse(responseCode = "200", description = "文件详情查询成功", useReturnTypeSchema = true)
@@ -109,13 +122,14 @@ public class KnowledgeFileController {
     /**
      * 上传可在多个知识库中复用的文件。
      *
-     * @param file 待上传的 TXT、Markdown、DOC、DOCX、XLS、XLSX 或 PDF 文件
+     * @param file 待上传的 文字、演示文稿、表格、网页、结构化数据、PDF 或图片文件
      * @return 新建的账号文件资料
      * @throws UncheckedIOException 无法读取上传内容时抛出
      */
+    @RequirePermission("document:upload")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "上传账号文件", description = "支持 TXT、Markdown、Word、Excel 和 PDF，上传后可加入一个或多个知识库。")
+    @Operation(summary = "上传账号文件", description = "支持 TXT、Markdown、Word、Excel、PPT、PPTX、CSV、JSON、XML、HTML、PDF、PNG 和 JPEG，上传后可加入一个或多个知识库。")
     @ApiResponse(responseCode = "201", description = "文件上传成功", useReturnTypeSchema = true)
     @ApiResponse(responseCode = "413", description = "文件大小超过限制", content = @Content(
             mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiResult.class)))
@@ -137,6 +151,7 @@ public class KnowledgeFileController {
      * @param request 文件标识与新的文件名
      * @return 更新后的文件资料
      */
+    @RequirePermission("document:update")
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "重命名账号文件")
     @ApiResponse(responseCode = "200", description = "文件重命名成功", useReturnTypeSchema = true)
@@ -154,6 +169,7 @@ public class KnowledgeFileController {
      * @param response 下载使用的 Servlet 响应
      * @throws IOException 向客户端发送内容失败时抛出
      */
+    @RequirePermission("document:download")
     @GetMapping("/download")
     @Operation(summary = "下载账号文件")
     @ApiResponse(responseCode = "200", description = "文件原始内容", content = @Content(
@@ -179,6 +195,7 @@ public class KnowledgeFileController {
      * @param fileId 文件标识
      * @return 数据为空的删除成功响应
      */
+    @RequirePermission("document:delete")
     @DeleteMapping(produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "删除未被引用的账号文件")
     @ApiResponse(responseCode = "200", description = "文件删除成功", useReturnTypeSchema = true)
@@ -189,5 +206,53 @@ public class KnowledgeFileController {
     public ApiResult<Void> delete(@Parameter(description = "文件标识") @RequestParam("fileId") UUID fileId) {
         files.delete(SessionContext.requireAccountId(), fileId);
         return ApiResult.success(null, "文件删除成功");
+    }
+
+    /** 原子删除当前账号未引用的原文件及其历史版本。 */
+    @RequirePermission("document:delete")
+    @DeleteMapping("/batch")
+    @Operation(summary = "批量删除未引用文件", description = "全部成功或全部回滚，仍有引用时返回 409 和业务码 6002")
+    public ApiResult<Void> deleteBatch(@Parameter(description = "1 至 100 个文件标识，使用逗号分隔或重复传参")
+                                       @RequestParam("fileIds") java.util.List<UUID> fileIds) {
+        files.deleteBatch(SessionContext.requireAccountId(), fileIds);
+        return ApiResult.success(null, "文件已删除");
+    }
+
+    /** 编辑账号文件标签与逻辑目录。 */
+    @RequirePermission("document:update")
+    @PutMapping("/organize")
+    @Operation(summary = "设置文件夹与标签")
+    public ApiResult<KnowledgeFileResponse> organize(@RequestBody FileRevision.Organize request) {
+        return ApiResult.success(files.organize(SessionContext.requireAccountId(), request), "文件归类已更新");
+    }
+
+    /** 替换同格式内容并生成新版本，保留旧内容用于回滚。 */
+    @RequirePermission({"document:update", "document:upload"})
+    @PostMapping(path = "/replace", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "替换文件并重新索引所有引用", description = "内容相同不新增版本，有人工切片时拒绝覆盖")
+    public ApiResult<KnowledgeFileResponse> replace(@Parameter(description = "文件标识") @RequestParam("fileId") UUID fileId,
+                                                    @RequestPart("file") MultipartFile file) throws java.io.IOException {
+        try (var content = file.getInputStream()) {
+            return ApiResult.success(files.replace(SessionContext.requireAccountId(), fileId, file.getOriginalFilename(),
+                    file.getSize(), content), "文件版本已更新");
+        }
+    }
+
+    /** 分页列出当前文件可恢复的历史版本。 */
+    @RequirePermission("document:read")
+    @GetMapping("/versions")
+    @Operation(summary = "分页查询历史版本")
+    public ApiResult<PageResult<FileRevision>> versions(@Parameter(description = "文件标识") @RequestParam("fileId") UUID fileId,
+            @Parameter(description = "页码") @RequestParam(name="page", defaultValue="1") int page,
+            @Parameter(description = "每页条数") @RequestParam(name="size", defaultValue="20") int size) {
+        return ApiResult.success(files.versions(SessionContext.requireAccountId(), fileId, new PageQuery(page,size)), "查询成功");
+    }
+
+    /** 将指定历史内容还原为一个新版本。 */
+    @RequirePermission("document:update")
+    @PostMapping("/restore")
+    @Operation(summary = "恢复历史文件并重新索引所有引用")
+    public ApiResult<KnowledgeFileResponse> restore(@RequestBody FileRevision.Restore request) {
+        return ApiResult.success(files.restore(SessionContext.requireAccountId(), request), "已恢复历史版本");
     }
 }

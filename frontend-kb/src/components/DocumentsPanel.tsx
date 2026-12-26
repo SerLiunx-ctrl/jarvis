@@ -1,3 +1,5 @@
+import { TableHead, TableRow, TableSettings, useDocumentTable } from './DocumentTable'
+import { useCan } from '../access'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
@@ -9,13 +11,23 @@ import type {
   DocumentFormat, DocumentStatus, DocumentUploadOptions, KnowledgeDocumentChunkResponse, KnowledgeDocumentIndexProgress,
   KnowledgeDocumentResponse, PageResult,
 } from '../api'
+import { MetadataEditor, OnlineText } from './FlowPanels'
 import { Modal } from './Dialogs'
 import { FilePicker } from './FilePicker'
 import { FileUploadPicker, useFileUploadQueue } from './FileUploadQueue'
 import { formatDocumentSource } from './documentSource'
 import './DocumentsPanel.css'
+import { Eye } from 'lucide-react'
+import { request, type KnowledgeBaseResponse } from '../api'
+import { DocumentPreview } from './DocumentPreview'
+import { SplitPreview, findDuplicate } from './FileTools'
+
+function compatible(doc:KnowledgeDocumentResponse, library:KnowledgeBaseResponse) {
+  return !doc.indexedAt || (doc.embeddingProvider===library.embeddingProvider && doc.embeddingModel===library.embeddingModel && doc.embeddingDimensions===library.embeddingDimensions)
+}
 
 export interface DocumentsPanelProps {
+  library: KnowledgeBaseResponse
   token: string
   knowledgeBaseId: string
   selectedDocumentId: string | null
@@ -41,6 +53,8 @@ const statusDetails = {
 } satisfies Record<DocumentStatus, { label: string; icon: typeof Clock3 }>
 const indexStageLabels = {
   QUEUED: '等待领取任务',
+  PAUSED: '已暂停，可在任务中心继续',
+  CANCELLED: '索引已取消',
   PARSING: '正在读取和解析文档',
   CHUNKING: '正在切分文档',
   EMBEDDING: '正在向量化',
@@ -79,8 +93,11 @@ function scrollToElement(element: HTMLElement | null, block: ScrollLogicalPositi
   element?.scrollIntoView({ behavior, block })
 }
 
-function StatusLabel({ status, indexedAt }: Pick<KnowledgeDocumentResponse, 'status' | 'indexedAt'>) {
+function StatusLabel({ status, indexedAt, indexProgress }: Pick<KnowledgeDocumentResponse, 'status' | 'indexedAt' | 'indexProgress'>) {
   const { label, icon: Icon } = statusDetails[status]
+  if (indexProgress?.stage === 'PAUSED' || indexProgress?.stage === 'CANCELLED') {
+    return <span className="docs-status docs-status--pending">{indexProgress.stage==='PAUSED'?'已暂停':'已取消'}</span>
+  }
   const rebuildLabels = { PENDING: '等待重建', PROCESSING: '重建中', READY: label, FAILED: '重建失败' }
   return <span className={`docs-status docs-status--${status.toLowerCase()}`}><Icon size={13} aria-hidden="true" />{indexedAt ? rebuildLabels[status] : label}</span>
 }
@@ -139,9 +156,13 @@ export function DocumentsPanel(props: DocumentsPanelProps) {
   return <DocumentsWorkspace key={props.knowledgeBaseId} {...props} />
 }
 
-function DocumentsWorkspace({ token, knowledgeBaseId, selectedDocumentId, onSelectDocument,
+function DocumentsWorkspace({ token, library, knowledgeBaseId, selectedDocumentId, onSelectDocument,
   refreshKey, uploadRequest, onUploadRequestHandled, initialChunkIndex, onDocumentsChange }: DocumentsPanelProps) {
+  const can = useCan()
+  const batchAllowed = can('kb:rebuild') || can('document:delete')
   const [page, setPage] = useState(1)
+  const layout = useDocumentTable('documents', token, can('kb:workspace'), () => setPage(1))
+  const { ready, sortBy, sortOrder } = layout
   const [size, setSize] = useState(PAGE_SIZE)
   const [nameInput, setNameInput] = useState('')
   const [name, setName] = useState('')
@@ -153,6 +174,26 @@ function DocumentsWorkspace({ token, knowledgeBaseId, selectedDocumentId, onSele
   const [revision, setRevision] = useState(0)
   const [notice, setNotice] = useState('')
   const [uploadOpen, setUploadOpen] = useState(false)
+  const [preview,setPreview]=useState<KnowledgeDocumentResponse>()
+  const [checked,setChecked]=useState<string[]>([])
+  const [applying,setApplying]=useState(false)
+  useEffect(()=>setChecked([]),[page,size,name,status,format,sortBy,sortOrder])
+  const chosen=documents?.records.filter(d=>checked.includes(d.id))??[]
+  const pending=chosen.some(d=>isIndexing(d.status))
+  async function batch(action:'REINDEX'|'RETRY'|'UNLINK'){
+    const ids=chosen.filter(d=>action!=='RETRY'||d.status==='FAILED').map(d=>d.id)
+    if(!ids.length||applying)return
+    if(action==='UNLINK'&&!confirm(`确认移除 ${ids.length} 份文档的引用和索引？原文件仍会保留。`))return
+    setApplying(true);setListError('');setNotice('')
+    try{
+      if(action==='UNLINK'&&can('kb:trash'))await request('/workspace/trash',{token,method:'POST',json:{kind:'DOCUMENT',knowledgeBaseId,ids}})
+      else await request('/knowledge-bases/documents/batch',{token,method:'POST',json:{action,knowledgeBaseId,ids}})
+      setChecked([])
+      setNotice(action==='UNLINK'?`已移除 ${ids.length} 份文档的引用`:`已提交 ${ids.length} 份文档的索引任务`)
+      if(action==='UNLINK'&&selectedDocumentId&&ids.includes(selectedDocumentId))onSelectDocument(null)
+      setRevision(v=>v+1);onDocumentsChange?.()
+    }catch(e){setListError(errorMessage(e))}finally{setApplying(false)}
+  }
   const uploadQueue = useFileUploadQueue()
   const [linkOpen, setLinkOpen] = useState(false)
   const [unlinkTarget, setUnlinkTarget] = useState<KnowledgeDocumentResponse | null>(null)
@@ -171,7 +212,9 @@ function DocumentsWorkspace({ token, knowledgeBaseId, selectedDocumentId, onSele
     let active = true
     setLoading(true)
     setListError('')
+    if (!ready) return
     void api.listDocuments(token, knowledgeBaseId, {
+      sortBy, sortOrder,
       page, size, name: name || undefined, format: format || undefined, status: status || undefined,
     }).then(response => {
       if (!active) return
@@ -184,7 +227,7 @@ function DocumentsWorkspace({ token, knowledgeBaseId, selectedDocumentId, onSele
       if (active) setLoading(false)
     })
     return () => { active = false }
-  }, [token, knowledgeBaseId, page, size, name, format, status, revision, refreshKey])
+  }, [token, knowledgeBaseId, page, size, name, format, status, revision, refreshKey, ready, sortBy, sortOrder])
 
   useEffect(() => {
     if (!shouldPoll || loading || listError) return
@@ -257,17 +300,18 @@ function DocumentsWorkspace({ token, knowledgeBaseId, selectedDocumentId, onSele
             {documents && <p>{filtered ? `匹配 ${documents.total} 份文档` : `${documents.total} 份文档`}</p>}
           </div>
           <div className="docs-actions">
+            <TableSettings layout={layout}/>
             <button type="button" className="docs-icon-button" title="刷新文档" aria-label="刷新文档"
               disabled={loading} onClick={() => setRevision(value => value + 1)}>
               <RefreshCw size={16} aria-hidden="true" />
             </button>
-            <button type="button" className="docs-button docs-button--outline" onClick={() => setLinkOpen(true)}>
+            {can('document:upload') && <><button type="button" className="docs-button docs-button--outline" onClick={() => setLinkOpen(true)}>
               <Link2 size={16} aria-hidden="true" />引用已有文件
             </button>
             <button type="button" className="docs-button docs-button--primary" aria-expanded={uploadOpen}
               disabled={uploadQueue.busy} onClick={() => { if (uploadOpen) closeUpload(); else setUploadOpen(true) }}>
               <UploadCloud size={16} aria-hidden="true" />上传文档
-            </button>
+            </button></>}
           </div>
         </header>
 
@@ -303,7 +347,7 @@ function DocumentsWorkspace({ token, knowledgeBaseId, selectedDocumentId, onSele
         </form>
 
         <div ref={uploadForm} className="docs-upload-anchor" tabIndex={-1}>
-          {uploadOpen && <UploadForm token={token} knowledgeBaseId={knowledgeBaseId}
+          {can('document:upload') && uploadOpen && <UploadForm token={token} knowledgeBaseId={knowledgeBaseId}
             queue={uploadQueue} onClose={closeUpload} onUploaded={uploaded} />}
         </div>
 
@@ -314,22 +358,23 @@ function DocumentsWorkspace({ token, knowledgeBaseId, selectedDocumentId, onSele
           <button type="button" className="docs-button docs-button--plain" onClick={() => setRevision(value => value + 1)}>重试</button>
         </div>}
 
+        {chosen.length>0&&<div className="ws-row ws-batch">
+          <strong>已选 {chosen.length} 份</strong>
+          {can('kb:rebuild') && <><button className="text-button" type="button" disabled={applying||pending} onClick={()=>void batch('REINDEX')}>批量重建</button>
+          <button className="text-button" type="button" disabled={applying||!chosen.some(d=>d.status==='FAILED')} onClick={()=>void batch('RETRY')}>重试失败项</button></>}
+          {can('document:delete') && <button className="text-button ws-error" type="button" disabled={applying} onClick={()=>void batch('UNLINK')}>移除引用</button>}
+          <button className="text-button" type="button" onClick={()=>setChecked([])}>取消选择</button>
+        </div>}
         <div aria-busy={loading}>
           {documents && documents.records.length > 0 ? (
             <div className="docs-table-scroll">
-              <table className="docs-table">
-                <colgroup>
-                  <col />
-                  <col className="docs-col-format" />
-                  <col className="docs-col-size" />
-                  <col className="docs-col-status" />
-                  <col className="docs-col-date" />
-                  <col className="docs-col-actions" />
-                </colgroup>
-                <thead><tr><th scope="col">文档名称</th><th scope="col">格式</th><th scope="col">大小</th><th scope="col">状态</th>
-                  <th scope="col">添加时间</th><th scope="col">操作</th></tr></thead>
+              <table className="docs-table dt-table" style={{ minWidth: layout.width }}>
+                <TableHead layout={layout}><input type="checkbox" disabled={!batchAllowed} aria-label="全选本页" checked={chosen.length===documents.records.length}
+                  onChange={e=>setChecked(e.target.checked?documents.records.map(d=>d.id):[])}/></TableHead>
                 <tbody>{documents.records.map(document => (
-                  <tr key={document.id} className={selectedDocumentId === document.id ? 'docs-row-selected' : undefined}>
+                  <TableRow layout={layout} key={document.id} className={selectedDocumentId === document.id ? 'docs-row-selected' : undefined}>
+                    <td><input type="checkbox" disabled={!batchAllowed} aria-label={'选择 '+document.fileName} checked={checked.includes(document.id)} onChange={e=>
+                      setChecked(e.target.checked?[...checked,document.id]:checked.filter(id=>id!==document.id))}/></td>
                     <td><button type="button" className="docs-file-name" onClick={() => onSelectDocument(document.id)}
                       aria-current={selectedDocumentId === document.id ? 'true' : undefined} title={document.fileName}>
                       <span className="docs-file-icon"><FileText size={17} aria-hidden="true" /></span>
@@ -337,31 +382,36 @@ function DocumentsWorkspace({ token, knowledgeBaseId, selectedDocumentId, onSele
                     </button></td>
                     <td>{document.format === 'MARKDOWN' ? 'MD' : document.format}</td>
                     <td>{formatBytes(document.sizeBytes)}</td>
-                    <td><StatusLabel status={document.status} indexedAt={document.indexedAt} /></td>
+                    <td>{document.chunkCount??'—'}</td>
+                    <td>{compatible(document,library)?<StatusLabel indexProgress={document.indexProgress} status={document.status} indexedAt={document.indexedAt} />:
+                      <span className="ws-error" title="当前模型与已发布索引不兼容，请执行整库重建">模型不兼容</span>}</td>
                     <td>{formatDate(document.createdAt)}</td>
-                    <td><button type="button" className="docs-icon-button docs-icon-button--delete" title="移除引用"
-                      aria-label={`移除 ${document.fileName} 的引用`} onClick={() => setUnlinkTarget(document)}><Unlink2 size={16} aria-hidden="true" /></button></td>
-                  </tr>
+                    <td>{can('document:download') && <button type="button" className="docs-icon-button" title="预览原文" aria-label={'预览 '+document.fileName}
+                      onClick={()=>setPreview(document)}><Eye size={16}/></button>}
+                      {can('document:delete') && <button type="button" className="docs-icon-button docs-icon-button--delete" title="移除引用"
+                      aria-label={`移除 ${document.fileName} 的引用`} onClick={() => setUnlinkTarget(document)}><Unlink2 size={16} aria-hidden="true" /></button>}</td>
+                  </TableRow>
                 ))}</tbody>
               </table>
             </div>
           ) : loading ? <div className="docs-empty" role="status"><LoaderCircle className="docs-spin" size={23} />加载文档中</div>
             : !listError && <div className="docs-empty"><Files size={26} aria-hidden="true" />
               <strong>{filtered ? '未找到匹配的文档' : '暂无文档'}</strong>
-              {!filtered && <button type="button" className="docs-button docs-button--plain" onClick={() => setUploadOpen(true)}>上传第一份文档</button>}
+              {can('document:upload') && !filtered && <button type="button" className="docs-button docs-button--plain" onClick={() => setUploadOpen(true)}>上传第一份文档</button>}
             </div>}
         </div>
         {documents && !listError && <PageControls {...documents} loading={loading} onPage={setPage}
           onSize={value => { setSize(value); setPage(1) }} />}
       </div>
 
-      {selectedDocumentId && <DocumentDetails key={`${selectedDocumentId}:${initialChunkIndex ?? ''}`} token={token}
+      {can('document:download') && preview && <DocumentPreview token={token} documentId={preview.id} knowledgeBaseId={knowledgeBaseId} version={preview.indexedVersion} onClose={()=>setPreview(undefined)}/>}
+      {selectedDocumentId && <DocumentDetails library={library} key={`${selectedDocumentId}:${initialChunkIndex ?? ''}`} token={token}
         knowledgeBaseId={knowledgeBaseId} documentId={selectedDocumentId} initialChunkIndex={initialChunkIndex}
         refreshKey={refreshKey} onClose={() => onSelectDocument(null)} onUnlink={setUnlinkTarget}
         onIndexQueued={() => setRevision(value => value + 1)} />}
 
-      {linkOpen && <LinkFilesDialog token={token} knowledgeBaseId={knowledgeBaseId} onClose={() => setLinkOpen(false)} onComplete={linkedFiles} />}
-      {unlinkTarget && <UnlinkDialog token={token} knowledgeBaseId={knowledgeBaseId} document={unlinkTarget}
+      {can('document:upload') && linkOpen && <LinkFilesDialog token={token} knowledgeBaseId={knowledgeBaseId} onClose={() => setLinkOpen(false)} onComplete={linkedFiles} />}
+      {can('document:delete') && unlinkTarget && <UnlinkDialog token={token} knowledgeBaseId={knowledgeBaseId} document={unlinkTarget}
         onClose={() => setUnlinkTarget(null)} onUnlinked={() => unlinked(unlinkTarget)} />}
     </div>
   )
@@ -447,6 +497,7 @@ function UploadForm({ token, knowledgeBaseId, queue, onClose, onUploaded }: {
   token: string; knowledgeBaseId: string; queue: ReturnType<typeof useFileUploadQueue>;
   onClose: () => void; onUploaded: (documents: KnowledgeDocumentResponse[]) => void
 }) {
+  const [reuse,setReuse]=useState(true)
   const [chunkSize, setChunkSize] = useState('')
   const [chunkOverlap, setChunkOverlap] = useState('')
   const [error, setError] = useState('')
@@ -463,7 +514,14 @@ function UploadForm({ token, knowledgeBaseId, queue, onClose, onUploaded }: {
       return
     }
     setError('')
-    const batch = await queue.upload(file => api.uploadDocument(token, knowledgeBaseId, file, options))
+    const batch = await queue.upload(async file => {
+      const same=reuse?await findDuplicate(token,file):undefined
+      if(same){
+        if(same.references.some(ref=>ref.knowledgeBaseId===knowledgeBaseId))throw new Error('此库已有相同内容的文件「'+same.fileName+'」')
+        return api.linkDocument(token,knowledgeBaseId,same.id,options)
+      }
+      return api.uploadDocument(token, knowledgeBaseId, file, options)
+    })
     if (!batch) return
     if (batch.remaining === 0) {
       setChunkSize('')
@@ -475,6 +533,7 @@ function UploadForm({ token, knowledgeBaseId, queue, onClose, onUploaded }: {
   return (
     <form className="docs-upload" onSubmit={handleUpload}>
       <FileUploadPicker queue={queue} />
+      <label className="ws-check"><input type="checkbox" checked={reuse} disabled={queue.busy} onChange={e=>setReuse(e.target.checked)}/>内容相同时，直接引用已有原文件</label>
       <details className="docs-upload-settings">
         <summary><ChevronDown size={14} aria-hidden="true" />切片设置<span>选填，应用于本批文件</span></summary>
         <div className="docs-settings-grid">
@@ -485,6 +544,7 @@ function UploadForm({ token, knowledgeBaseId, queue, onClose, onUploaded }: {
         </div>
       </details>
       {error && <div className="docs-message docs-message--error" role="alert"><CircleAlert size={16} aria-hidden="true" />{error}</div>}
+      <SplitPreview token={token} libraryId={knowledgeBaseId} files={queue.entries.filter(e=>e.state==='ready').map(e=>e.file)} length={chunkSize} overlap={chunkOverlap}/>
       <div className="docs-actions docs-upload-actions">
         <button type="button" className="docs-button docs-button--outline" disabled={queue.busy} onClick={onClose}>关闭</button>
         <button type="submit" className="docs-button docs-button--primary" disabled={queue.busy || !queue.uploadable}>
@@ -496,12 +556,13 @@ function UploadForm({ token, knowledgeBaseId, queue, onClose, onUploaded }: {
   )
 }
 
-function DocumentDetails({ token, knowledgeBaseId, documentId, initialChunkIndex, refreshKey, onClose, onUnlink, onIndexQueued }: {
-  token: string; knowledgeBaseId: string; documentId: string; initialChunkIndex?: number; refreshKey?: number;
+function DocumentDetails({ token, library, knowledgeBaseId, documentId, initialChunkIndex, refreshKey, onClose, onUnlink, onIndexQueued }: {
+  library: KnowledgeBaseResponse; token: string; knowledgeBaseId: string; documentId: string; initialChunkIndex?: number; refreshKey?: number;
   onClose: () => void; onUnlink: (document: KnowledgeDocumentResponse) => void; onIndexQueued: () => void
 }) {
   const [document, setDocument] = useState<KnowledgeDocumentResponse | null>(null)
   const [error, setError] = useState('')
+  const can = useCan()
   const [indexError, setIndexError] = useState('')
   const [submittingIndex, setSubmittingIndex] = useState(false)
   const [revision, setRevision] = useState(0)
@@ -560,12 +621,12 @@ function DocumentDetails({ token, knowledgeBaseId, documentId, initialChunkIndex
           <div><h2>{document?.fileName ?? '文档详情'}</h2>{document && <p>{formatBytes(document.sizeBytes)} · 添加于 {formatDate(document.createdAt)}</p>}</div>
         </div>
         <div className="docs-actions">
-          {document && !error && !isIndexing(document.status) && <button type="button" className="docs-button docs-button--outline"
+          {can('kb:rebuild') && document && !error && !isIndexing(document.status) && <button type="button" className="docs-button docs-button--outline"
             disabled={submittingIndex} onClick={() => void submitIndex()}>
             {submittingIndex ? <LoaderCircle size={16} className="docs-spin" aria-hidden="true" /> : <RefreshCw size={16} aria-hidden="true" />}
             {submittingIndex ? '提交中' : document.status === 'FAILED' ? '重试索引' : '重建索引'}
           </button>}
-          {document && <button type="button" className="docs-icon-button docs-icon-button--delete" aria-label="移除当前文档的引用" title="移除引用"
+          {can('document:delete') && document && <button type="button" className="docs-icon-button docs-icon-button--delete" aria-label="移除当前文档的引用" title="移除引用"
             onClick={() => onUnlink(document)}><Unlink2 size={16} aria-hidden="true" /></button>}
           <button type="button" className="docs-icon-button" aria-label="关闭文档详情" onClick={onClose}><X size={17} aria-hidden="true" /></button>
         </div>
@@ -578,8 +639,10 @@ function DocumentDetails({ token, knowledgeBaseId, documentId, initialChunkIndex
       </div>}
       {!document && !error && <div className="docs-empty" role="status"><LoaderCircle className="docs-spin" size={22} />加载详情中</div>}
       {document && <>
+        <MetadataEditor key={documentId} token={token} knowledgeBaseId={knowledgeBaseId} documentId={documentId}/>
+        <OnlineText key={document.fileId} token={token} fileId={document.fileId} format={document.format} onSaved={()=>setRevision(value=>value+1)}/>
         <dl className="docs-metadata">
-          <div><dt>索引状态</dt><dd aria-live="polite"><StatusLabel status={document.status} indexedAt={document.indexedAt} /></dd></div>
+          <div><dt>索引状态</dt><dd aria-live="polite"><StatusLabel indexProgress={document.indexProgress} status={document.status} indexedAt={document.indexedAt} /></dd></div>
           <div><dt>本轮尝试次数</dt><dd>{document.indexAttempts}</dd></div>
           <div><dt>向量模型</dt><dd>{document.embeddingModel ?? '—'}</dd></div>
           <div><dt>切片长度</dt><dd>{document.chunkSizeCharacters ?? '—'}</dd></div>
@@ -589,8 +652,9 @@ function DocumentDetails({ token, knowledgeBaseId, documentId, initialChunkIndex
         </dl>
         {document.indexProgress && <DocumentIndexProgress {...document.indexProgress} />}
         {document.indexError && <div className="docs-message docs-message--error"><CircleAlert size={16} aria-hidden="true" />{document.indexError}</div>}
-        {document.status !== 'READY' && document.indexedAt && <p className="docs-detail-note">仍可查看和检索上次发布的切片。</p>}
-        {document.indexedAt && <DocumentChunks token={token} knowledgeBaseId={knowledgeBaseId} documentId={documentId}
+        {!compatible(document,library)?<p className="ws-error">索引模型与当前知识库不匹配，文档将不参与检索。请执行整库重建。</p>:
+          document.status !== 'READY' && document.indexedAt && <p className="docs-detail-note">仍可查看和检索上次发布的切片。</p>}
+        {can('chunk:read') && document.indexedAt && <DocumentChunks token={token} knowledgeBaseId={knowledgeBaseId} documentId={documentId}
           initialChunkIndex={initialChunkIndex} refreshKey={refreshKey} indexedAt={document.indexedAt} />}
         {isIndexing(document.status) && !document.indexedAt && <p className="docs-detail-note">索引完成后，切片将在此处显示。</p>}
       </>}
@@ -674,12 +738,14 @@ function UnlinkDialog({ token, knowledgeBaseId, document, onClose, onUnlinked }:
     return () => current?.close()
   }, [])
 
+  const recycle=useCan()('kb:trash')
   async function removeDocument() {
     if (deleting) return
     setDeleting(true)
     setError('')
     try {
-      await api.deleteDocument(token, knowledgeBaseId, document.id)
+      if(recycle) await request('/workspace/trash',{token,method:'POST',json:{kind:'DOCUMENT',knowledgeBaseId,ids:[document.id]}})
+      else await api.deleteDocument(token, knowledgeBaseId, document.id)
       onUnlinked()
     } catch (error) {
       setError(errorMessage(error))
@@ -694,7 +760,7 @@ function UnlinkDialog({ token, knowledgeBaseId, document, onClose, onUnlinked }:
     }}>
       <span className="docs-confirm-icon"><Unlink2 size={21} aria-hidden="true" /></span>
       <h2 id={title}>移除引用</h2>
-      <p id={description}>「{document.fileName}」的引用及索引切片将从当前知识库移除。原文件仍保存在账号文档库中。</p>
+      <p id={description}>「{document.fileName}」的引用及索引切片{recycle?'将移入回收站':'将永久移除'}。原文件仍保存在账号文档库中。</p>
       {error && <div className="docs-message docs-message--error" role="alert"><CircleAlert size={16} aria-hidden="true" />{error}</div>}
       <div className="docs-actions">
         <button type="button" className="docs-button docs-button--outline" autoFocus disabled={deleting} onClick={onClose}>取消</button>

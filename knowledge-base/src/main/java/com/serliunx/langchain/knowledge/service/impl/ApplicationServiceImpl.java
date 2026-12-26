@@ -1,5 +1,6 @@
 package com.serliunx.langchain.knowledge.service.impl;
 
+import com.serliunx.langchain.knowledge.service.AccessPolicyService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -7,6 +8,8 @@ import com.serliunx.langchain.framework.common.web.PageQuery;
 import com.serliunx.langchain.framework.common.web.PageResult;
 import com.serliunx.langchain.knowledge.dto.ApplicationCreateRequest;
 import com.serliunx.langchain.knowledge.dto.ApplicationCredentialsResponse;
+import com.serliunx.langchain.knowledge.dto.ApplicationPolicy;
+import com.serliunx.langchain.knowledge.dto.ApplicationPolicy.Permission;
 import com.serliunx.langchain.knowledge.dto.ApplicationPrincipal;
 import com.serliunx.langchain.knowledge.dto.ApplicationResponse;
 import com.serliunx.langchain.knowledge.dto.ApplicationUpdateRequest;
@@ -33,6 +36,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -61,6 +65,8 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final ApplicationMapper applicationMapper;
     private final ApplicationGrantMapper grantMapper;
     private final KnowledgeBaseMapper knowledgeBaseMapper;
+    private final AccessPolicyService access;
+    private final ApplicationGuard guard;
 
     /**
      * 创建协调应用资料和知识库授权的服务。
@@ -68,9 +74,13 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @param applicationMapper 应用数据访问组件
      * @param grantMapper 应用授权数据访问组件
      * @param knowledgeBaseMapper 知识库归属校验组件
+     * @param access 所属账号的开放权限策略
+     * @param guard 应用来源、密钥与文档范围校验
      */
     public ApplicationServiceImpl(ApplicationMapper applicationMapper, ApplicationGrantMapper grantMapper,
-                                  KnowledgeBaseMapper knowledgeBaseMapper) {
+                                  KnowledgeBaseMapper knowledgeBaseMapper, AccessPolicyService access, ApplicationGuard guard) {
+        this.guard = guard;
+        this.access = access;
         this.applicationMapper = applicationMapper;
         this.grantMapper = grantMapper;
         this.knowledgeBaseMapper = knowledgeBaseMapper;
@@ -87,18 +97,29 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Transactional
     public ApplicationCredentialsResponse create(UUID ownerAccountId, ApplicationCreateRequest request) {
         String name = normalizeName(request.name());
-        List<UUID> knowledgeBaseIds = lockOwnedKnowledgeBases(ownerAccountId, request.knowledgeBaseIds());
+        var policy = request.policy();
+        var grants = validatePolicy(policy, request.knowledgeBaseIds());
+        var scope = ApplicationPermissionScope.from(access.permissions(ownerAccountId));
+        scope.check(policy);
+        List<UUID> knowledgeBaseIds = lockOwnedKnowledgeBases(ownerAccountId,
+                policy == null ? request.knowledgeBaseIds() : List.copyOf(grants.keySet()));
         String appKey = generateKey();
         var app = new ApplicationEntity();
         app.setOwnerAccountId(ownerAccountId);
         app.setName(name);
         app.setEnabled(true);
+        app.setAllowCreate(policy == null ? scope.create() : policy.allowCreate());
+        if (policy != null) {
+            app.setRequestsPerMinute(policy.requestsPerMinute());
+            app.setDailyQuota(policy.dailyQuota());
+            app.setKeyExpiresAt(policy.keyExpiresAt());
+        }
         app.setAppKeyDigest(digest(appKey));
         applicationMapper.insert(app);
         if (app.getId() == null) {
             throw new IllegalStateException("数据库未返回新应用标识");
         }
-        saveGrants(app.getId(), knowledgeBaseIds);
+        saveGrants(app.getId(), knowledgeBaseIds, grants, scope);
         ApplicationEntity created = requireOwnedApplication(ownerAccountId, app.getId(), false);
         return new ApplicationCredentialsResponse(toResponse(created, knowledgeBaseIds), appKey);
     }
@@ -149,8 +170,26 @@ public class ApplicationServiceImpl implements ApplicationService {
         String name = request.name() == null ? null : normalizeName(request.name());
         Boolean enabled = request.enabled();
         var app = requireOwnedApplication(ownerAccountId, appId, true);
-        List<UUID> knowledgeBaseIds = request.knowledgeBaseIds() == null ? readGrants(appId)
-                : lockOwnedKnowledgeBases(ownerAccountId, request.knowledgeBaseIds());
+        var policy = request.policy();
+        var grants = validatePolicy(policy, request.knowledgeBaseIds());
+        var scope = ApplicationPermissionScope.from(access.permissions(ownerAccountId));
+        scope.check(policy);
+        var bindingIds = policy == null ? request.knowledgeBaseIds() : List.copyOf(grants.keySet());
+        var knowledgeBaseIds = bindingIds == null ? readGrants(appId) : lockOwnedKnowledgeBases(ownerAccountId, bindingIds);
+        if (policy != null) {
+            applicationMapper.update(Wrappers.<ApplicationEntity>lambdaUpdate()
+                    .eq(ApplicationEntity::getOwnerAccountId, ownerAccountId)
+                    .eq(ApplicationEntity::getId, appId)
+                    .set(ApplicationEntity::isAllowCreate, policy.allowCreate())
+                    .set(ApplicationEntity::getRequestsPerMinute, policy.requestsPerMinute())
+                    .set(ApplicationEntity::getDailyQuota, policy.dailyQuota())
+                    .set(ApplicationEntity::getKeyExpiresAt, policy.keyExpiresAt()));
+        } else if (bindingIds != null) {
+            // 旧客户端替换绑定时，已绑定库不得自动提升为全权限。
+            for (var row : grantRows(appId)) {
+                grants.put(row.getKnowledgeBaseId(), row.getPermissions());
+            }
+        }
 
         if (name != null || enabled != null) {
             applicationMapper.update(Wrappers.<ApplicationEntity>lambdaUpdate()
@@ -165,10 +204,11 @@ public class ApplicationServiceImpl implements ApplicationService {
                 app.setEnabled(enabled);
             }
         }
-        if (request.knowledgeBaseIds() != null) {
+        if (bindingIds != null) {
             grantMapper.delete(Wrappers.<ApplicationGrantEntity>lambdaQuery()
                     .eq(ApplicationGrantEntity::getApplicationId, appId));
-            saveGrants(appId, knowledgeBaseIds);
+            saveGrants(appId, knowledgeBaseIds, grants, scope);
+            guard.removeOrphans(appId);
         }
         return toResponse(app, knowledgeBaseIds);
     }
@@ -213,24 +253,31 @@ public class ApplicationServiceImpl implements ApplicationService {
      *
      * @param appId 应用标识
      * @param appKey 应用密钥
+     * @param remoteAddress 当前连接的来源 IP
      * @return 认证通过的应用身份
      * @throws KnowledgeApiException 凭据缺失、无效或应用停用时抛出
      */
     @Override
-    public ApplicationPrincipal authenticate(UUID appId, String appKey) {
+    public ApplicationPrincipal authenticate(UUID appId, String appKey, String remoteAddress) {
         if (appId == null || appKey == null || appKey.length() != 43 || !KEY_PATTERN.matcher(appKey).matches()) {
             throw invalidCredentials();
         }
         var app = applicationMapper.selectOne(Wrappers.<ApplicationEntity>lambdaQuery()
                 .select(ApplicationEntity::getOwnerAccountId, ApplicationEntity::isEnabled,
-                        ApplicationEntity::getAppKeyDigest)
+                        ApplicationEntity::getAppKeyDigest, ApplicationEntity::getKeyExpiresAt,
+                        ApplicationEntity::getRequestsPerMinute, ApplicationEntity::getDailyQuota)
                 .eq(ApplicationEntity::getId, appId));
         byte[] expected = app == null ? ABSENT_KEY_DIGEST : app.getAppKeyDigest();
-        boolean matches = MessageDigest.isEqual(expected, digest(appKey));
-        if (!matches || app == null || !app.isEnabled()) {
+        byte[] presented = digest(appKey);
+        boolean primary = MessageDigest.isEqual(expected, presented);
+        if (app == null || !app.isEnabled() || !access.enabled(app.getOwnerAccountId())
+                || app.getKeyExpiresAt() != null && !app.getKeyExpiresAt().isAfter(java.time.OffsetDateTime.now())) {
             throw invalidCredentials();
         }
-        return new ApplicationPrincipal(appId, app.getOwnerAccountId());
+        var invocation = new ApplicationPrincipal.Invocation();
+        invocation.setKeyId(guard.check(appId, primary, presented, remoteAddress));
+        return new ApplicationPrincipal(appId, app.getOwnerAccountId(), app.getRequestsPerMinute(),
+                app.getDailyQuota(), invocation);
     }
 
     /**
@@ -257,11 +304,56 @@ public class ApplicationServiceImpl implements ApplicationService {
      * @throws KnowledgeApiException 目标知识库不可由该应用访问时抛出
      */
     @Override
-    public void requireKnowledgeBase(ApplicationPrincipal principal, UUID knowledgeBaseId) {
+    public void requireKnowledgeBase(ApplicationPrincipal principal, UUID knowledgeBaseId, Permission permission) {
+        if (knowledgeBaseId != null) {
+            principal.invocation().getKnowledgeBaseIds().add(knowledgeBaseId);
+        }
         if (knowledgeBaseId == null || !applicationMapper.canAccessKnowledgeBase(principal.appId(),
-                principal.ownerAccountId(), knowledgeBaseId)) {
+                principal.ownerAccountId(), knowledgeBaseId, permission == null ? 0 : permission.mask())) {
             throw knowledgeBaseNotFound();
         }
+    }
+
+    /** 在一致快照中返回当前账号所属应用的完整策略。 */
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public ApplicationPolicy policy(UUID ownerAccountId, UUID appId) {
+        var app = requireOwnedApplication(ownerAccountId, appId, false);
+        var scope = ApplicationPermissionScope.from(access.permissions(ownerAccountId));
+        var grants = grantRows(appId).stream().map(row -> {
+            var permissions = EnumSet.allOf(Permission.class);
+            permissions.removeIf(permission -> (permission.mask() & row.getPermissions() & scope.mask()) == 0);
+            return new ApplicationPolicy.Grant(row.getKnowledgeBaseId(), permissions);
+        }).toList();
+        return new ApplicationPolicy(app.isAllowCreate() && scope.create(), app.getRequestsPerMinute(), app.getDailyQuota(),
+                app.getKeyExpiresAt(), grants);
+    }
+
+    private List<ApplicationGrantEntity> grantRows(UUID appId) {
+        return grantMapper.selectList(Wrappers.<ApplicationGrantEntity>lambdaQuery()
+                .eq(ApplicationGrantEntity::getApplicationId, appId)
+                .orderByAsc(ApplicationGrantEntity::getKnowledgeBaseId));
+    }
+
+    private static Map<UUID, Integer> validatePolicy(ApplicationPolicy policy, List<UUID> legacy) {
+        Map<UUID, Integer> masks = new HashMap<>();
+        if (policy == null) {
+            return masks;
+        }
+        if (legacy != null || policy.grants() == null || policy.requestsPerMinute() < 0 || policy.dailyQuota() < 0) {
+            throw invalidApplication("请填写非负额度和逐库授权列表，不能同时指定 knowledgeBaseIds");
+        }
+        for (var grant : policy.grants()) {
+            if (grant == null || grant.knowledgeBaseId() == null || grant.permissions() == null
+                    || grant.permissions().stream().anyMatch(Objects::isNull)) {
+                throw invalidApplication("请提供有效的知识库和授权列表");
+            }
+            int mask = grant.permissions().stream().mapToInt(Permission::mask).sum();
+            if (masks.put(grant.knowledgeBaseId(), mask) != null) {
+                throw invalidApplication("知识库授权不能重复");
+            }
+        }
+        return masks;
     }
 
     private ApplicationEntity requireOwnedApplication(UUID ownerAccountId, UUID appId, boolean lock) {
@@ -300,11 +392,13 @@ public class ApplicationServiceImpl implements ApplicationService {
         return uniqueIds;
     }
 
-    private void saveGrants(UUID appId, List<UUID> knowledgeBaseIds) {
+    private void saveGrants(UUID appId, List<UUID> knowledgeBaseIds, Map<UUID, Integer> grants,
+                            ApplicationPermissionScope scope) {
         for (UUID knowledgeBaseId : knowledgeBaseIds) {
             var grant = new ApplicationGrantEntity();
             grant.setApplicationId(appId);
             grant.setKnowledgeBaseId(knowledgeBaseId);
+            grant.setPermissions(grants.getOrDefault(knowledgeBaseId, Permission.ALL) & scope.mask());
             grantMapper.insert(grant);
         }
     }
@@ -353,13 +447,13 @@ public class ApplicationServiceImpl implements ApplicationService {
         return appId;
     }
 
-    private static String generateKey() {
+    static String generateKey() {
         byte[] randomness = new byte[KEY_BYTES];
         RANDOM.nextBytes(randomness);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(randomness);
     }
 
-    private static byte[] digest(String appKey) {
+    static byte[] digest(String appKey) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(appKey.getBytes(US_ASCII));
         } catch (NoSuchAlgorithmException exception) {
@@ -375,7 +469,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         return new KnowledgeApiException(HttpStatus.NOT_FOUND, ApplicationApiCode.APPLICATION_NOT_FOUND, "应用不存在");
     }
 
-    private static KnowledgeApiException invalidCredentials() {
+    static KnowledgeApiException invalidCredentials() {
         return new KnowledgeApiException(HttpStatus.UNAUTHORIZED, ApplicationApiCode.INVALID_CREDENTIALS, "应用凭据无效");
     }
 

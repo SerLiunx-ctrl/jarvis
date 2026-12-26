@@ -4,6 +4,8 @@ target/
 !**/src/test/**/target/
 .kotlin
 **/data/knowledge-documents/
+__pycache__/
+*.pyc
 
 ### IntelliJ IDEA ###
 .idea/

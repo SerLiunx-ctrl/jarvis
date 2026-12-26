@@ -31,6 +31,12 @@ public class AccountEntity {
 
     private OffsetDateTime createdAt;
 
+    private OffsetDateTime lastLoginAt;
+
+    private Boolean enabled;
+
+    private Long policyVersion;
+
     @TableField(select = false)
     private String appearanceThemeMode;
 

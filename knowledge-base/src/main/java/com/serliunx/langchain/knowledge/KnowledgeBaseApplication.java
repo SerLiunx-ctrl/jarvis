@@ -16,7 +16,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication
 public class KnowledgeBaseApplication {
 
-    static void main() {
-        SpringApplication.run(KnowledgeBaseApplication.class);
+    /** 将启动参数交给 Spring Boot，使独立端口与存储覆盖配置生效。 */
+    public static void main(String[] args) {
+        SpringApplication.run(KnowledgeBaseApplication.class, args);
     }
 }

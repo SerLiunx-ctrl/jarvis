@@ -4,6 +4,7 @@ import com.serliunx.langchain.framework.common.web.PageQuery;
 import com.serliunx.langchain.framework.common.web.PageResult;
 import com.serliunx.langchain.knowledge.dto.ApplicationCreateRequest;
 import com.serliunx.langchain.knowledge.dto.ApplicationCredentialsResponse;
+import com.serliunx.langchain.knowledge.dto.ApplicationPolicy;
 import com.serliunx.langchain.knowledge.dto.ApplicationPrincipal;
 import com.serliunx.langchain.knowledge.dto.ApplicationResponse;
 import com.serliunx.langchain.knowledge.dto.ApplicationUpdateRequest;
@@ -83,10 +84,11 @@ public interface ApplicationService {
      *
      * @param appId 应用标识
      * @param appKey 调用方持有的应用密钥
+     * @param remoteAddress 当前连接的直接来源地址
      * @return 已认证应用及其所属账号
      * @throws KnowledgeApiException 凭据无效或应用停用时抛出
      */
-    ApplicationPrincipal authenticate(UUID appId, String appKey);
+    ApplicationPrincipal authenticate(UUID appId, String appKey, String remoteAddress);
 
     /**
      * 分页查询已认证应用可以访问的已启用知识库。
@@ -103,7 +105,11 @@ public interface ApplicationService {
      *
      * @param principal 已认证的应用
      * @param knowledgeBaseId 目标知识库标识
+     * @param permission 要检查的具体权限，查询知识库元数据时传空
      * @throws KnowledgeApiException 知识库未授权、停用或不存在时抛出
      */
-    void requireKnowledgeBase(ApplicationPrincipal principal, UUID knowledgeBaseId);
+    void requireKnowledgeBase(ApplicationPrincipal principal, UUID knowledgeBaseId, ApplicationPolicy.Permission permission);
+
+    /** 查询当前账号指定应用的逐库权限、额度和密钥有效期。 */
+    ApplicationPolicy policy(UUID ownerAccountId, UUID appId);
 }

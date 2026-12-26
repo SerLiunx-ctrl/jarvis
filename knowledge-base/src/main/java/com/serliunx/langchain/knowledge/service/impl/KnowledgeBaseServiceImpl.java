@@ -54,6 +54,7 @@ public class KnowledgeBaseServiceImpl implements KnowledgeBaseService {
     private final AuthService authService;
     private final KnowledgeDocumentMembershipService membershipService;
     private final KnowledgeIndexSettingsResolver indexSettingsResolver;
+    private final com.serliunx.langchain.knowledge.index.DocumentProcessing processing;
 
     /**
      * 创建用于管理账号所属知识库的服务。
@@ -62,10 +63,13 @@ public class KnowledgeBaseServiceImpl implements KnowledgeBaseService {
      * @param authService 用于确认所属账号存在的服务
      * @param membershipService 为知识库建立文档引用的服务
      * @param indexSettingsResolver 用于解析默认值并校验索引设置的组件
+     * @param processing 解析规则校验及持久化组件
      */
     public KnowledgeBaseServiceImpl(KnowledgeBaseMapper knowledgeBaseMapper, AuthService authService,
                                     KnowledgeDocumentMembershipService membershipService,
-                                    KnowledgeIndexSettingsResolver indexSettingsResolver) {
+                                    KnowledgeIndexSettingsResolver indexSettingsResolver,
+                                    com.serliunx.langchain.knowledge.index.DocumentProcessing processing) {
+        this.processing=processing;
         this.knowledgeBaseMapper = knowledgeBaseMapper;
         this.authService = authService;
         this.membershipService = membershipService;
@@ -85,13 +89,26 @@ public class KnowledgeBaseServiceImpl implements KnowledgeBaseService {
     @Override
     @Transactional
     public KnowledgeBaseResponse create(UUID ownerAccountId, KnowledgeBaseRequest request, List<UUID> fileIds) {
+        return create(ownerAccountId,request,fileIds,null);
+    }
+
+    /** 在同一事务内保存知识库、解析配置及初始引用。 */
+    @Override
+    @Transactional
+    public KnowledgeBaseResponse create(UUID ownerAccountId, KnowledgeBaseRequest request, List<UUID> fileIds,
+                                        com.serliunx.langchain.knowledge.dto.Processing.Rules rules) {
         String normalizedName = normalizeName(request.name());
         authService.findAccount(ownerAccountId);
 
         var knowledgeBase = new KnowledgeBaseEntity();
         knowledgeBase.setOwnerAccountId(ownerAccountId);
         knowledgeBase.setName(normalizedName);
-        var settings = resolveIndexSettings(request, indexSettingsResolver.defaults());
+        var fallback=indexSettingsResolver.defaults();
+        if (rules!=null) {
+            processing.checked(rules);
+            fallback=indexSettingsResolver.resolve(null,null,null,rules.chunkSizeCharacters(),rules.chunkOverlapCharacters(),fallback);
+        }
+        var settings = resolveIndexSettings(request, fallback);
         applyIndexSettings(knowledgeBase, settings);
         knowledgeBaseMapper.insert(knowledgeBase);
 
@@ -99,6 +116,7 @@ public class KnowledgeBaseServiceImpl implements KnowledgeBaseService {
         if (id == null) {
             throw new IllegalStateException("数据库未返回新知识库标识");
         }
+        if (rules!=null) processing.store(id,rules);
         for (UUID fileId : fileIds.stream().distinct().sorted().toList()) {
             membershipService.link(ownerAccountId, id, fileId, settings, null, null);
         }

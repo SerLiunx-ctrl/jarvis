@@ -130,6 +130,7 @@ public class KnowledgeDocumentMembershipServiceImpl implements KnowledgeDocument
         var document = new KnowledgeDocumentEntity();
         document.setKnowledgeBaseId(knowledgeBase.getId());
         document.setFileId(fileId);
+        document.setSourceVersion(file.getCurrentVersion());
         document.setFileName(file.getFileName());
         document.setFormat(file.getFormat());
         document.setSizeBytes(file.getSizeBytes());

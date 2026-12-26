@@ -31,6 +31,10 @@ public interface KnowledgeBaseService {
      */
     KnowledgeBaseResponse create(UUID ownerAccountId, KnowledgeBaseRequest request, List<UUID> fileIds);
 
+    /** 新库可同时应用解析规则，让首批文档按同一策略执行。 */
+    KnowledgeBaseResponse create(UUID ownerAccountId, KnowledgeBaseRequest request, List<UUID> fileIds,
+            com.serliunx.langchain.knowledge.dto.Processing.Rules processing);
+
     /**
      * 按条件筛选并分页列出指定账号的知识库，补齐文档引用和应用授权信息。
      *

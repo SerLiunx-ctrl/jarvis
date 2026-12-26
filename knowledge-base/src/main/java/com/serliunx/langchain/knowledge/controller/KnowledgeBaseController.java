@@ -1,5 +1,6 @@
 package com.serliunx.langchain.knowledge.controller;
 
+import com.serliunx.langchain.framework.permission.RequirePermission;
 import com.serliunx.langchain.framework.common.web.ApiException;
 import com.serliunx.langchain.framework.common.web.ApiResult;
 import com.serliunx.langchain.framework.common.web.PageQuery;
@@ -11,6 +12,7 @@ import com.serliunx.langchain.knowledge.dto.KnowledgeBaseResponse;
 import com.serliunx.langchain.knowledge.dto.KnowledgeBaseSummaryResponse;
 import com.serliunx.langchain.knowledge.dto.KnowledgeBaseUpdateRequest;
 import com.serliunx.langchain.knowledge.service.KnowledgeBaseService;
+import com.serliunx.langchain.knowledge.service.AccessPolicyService;
 import com.serliunx.langchain.knowledge.web.KnowledgeApiException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -54,9 +56,11 @@ import static com.serliunx.langchain.framework.common.openapi.OpenApiConfigurati
 public class KnowledgeBaseController {
 
     private final KnowledgeBaseService knowledgeBaseService;
+    private final AccessPolicyService access;
 
-    KnowledgeBaseController(KnowledgeBaseService knowledgeBaseService) {
+    KnowledgeBaseController(KnowledgeBaseService knowledgeBaseService, AccessPolicyService access) {
         this.knowledgeBaseService = knowledgeBaseService;
+        this.access = access;
     }
 
     /**
@@ -66,6 +70,7 @@ public class KnowledgeBaseController {
      * @return 包含新知识库信息和索引设置的响应
      * @throws ApiException 当前账号不存在或名称、索引设置不符合要求时抛出
      */
+    @RequirePermission("kb:create")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "创建知识库", description = "名称必填。可通过 fileIds 同时引用已上传的文件，未指定的索引设置使用系统默认值。")
@@ -76,7 +81,15 @@ public class KnowledgeBaseController {
             mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = ApiResult.class)))
     public ApiResult<KnowledgeBaseResponse> create(@RequestBody KnowledgeBaseCreateRequest request) {
         UUID ownerAccountId = SessionContext.requireAccountId();
-        return ApiResult.success(knowledgeBaseService.create(ownerAccountId, request.settings(), request.fileIds()), "知识库创建成功");
+        if (request.fileIds() != null && !request.fileIds().isEmpty()) {
+            access.require(ownerAccountId, "document:upload");
+        }
+        if (request.processing()!=null) {
+            access.require(ownerAccountId,"kb:processing");
+            if ("REVIEW".equals(request.processing().sensitiveMode())) access.require(ownerAccountId,"kb:review");
+        }
+        return ApiResult.success(knowledgeBaseService.create(ownerAccountId, request.settings(), request.fileIds(),
+                request.processing()), "知识库创建成功");
     }
 
     /**
@@ -90,6 +103,7 @@ public class KnowledgeBaseController {
      * @param bound 可选的应用绑定状态
      * @return 当前页的知识库记录及总条数
      */
+    @RequirePermission("kb:list")
     @GetMapping
     @Operation(summary = "分页查询当前账号的知识库", description = "筛选条件可以组合，结果按最近修改时间降序排列。")
     @ApiResponse(responseCode = "200", description = "知识库分页结果", useReturnTypeSchema = true)
@@ -118,6 +132,7 @@ public class KnowledgeBaseController {
      *
      * @return 平台知识库列表使用的筛选选项
      */
+    @RequirePermission("kb:list")
     @GetMapping("/filter-options")
     @Operation(summary = "查询知识库筛选选项")
     @ApiResponse(responseCode = "200", description = "当前账号的模型及应用筛选选项", useReturnTypeSchema = true)
@@ -132,6 +147,7 @@ public class KnowledgeBaseController {
      * @return 包含知识库详情的响应
      * @throws KnowledgeApiException 未找到当前账号拥有的指定知识库时抛出
      */
+    @RequirePermission("kb:list")
     @GetMapping("/detail")
     @Operation(summary = "查询知识库详情")
     @ApiResponse(responseCode = "200", description = "知识库详情", useReturnTypeSchema = true)
@@ -152,6 +168,7 @@ public class KnowledgeBaseController {
      * @return 包含更新后知识库信息的响应
      * @throws ApiException 名称、索引设置不符合要求或未找到当前账号拥有的指定知识库时抛出
      */
+    @RequirePermission("kb:update")
     @PutMapping
     @Operation(summary = "修改知识库", description = "在请求体中指定知识库标识。可更新名称、索引设置和对已授权应用的开放状态。省略字段保留当前值。")
     @ApiResponse(responseCode = "200", description = "知识库修改成功", useReturnTypeSchema = true)
@@ -175,6 +192,7 @@ public class KnowledgeBaseController {
      * @return 业务数据为 {@code null} 的成功响应
      * @throws KnowledgeApiException 未找到当前账号拥有的指定知识库时抛出
      */
+    @RequirePermission("kb:delete")
     @DeleteMapping
     @Operation(summary = "删除知识库", description = "删除知识库、库内文档引用和切片，保留账号原文件。")
     @ApiResponse(responseCode = "200", description = "知识库删除成功，响应中的 data 为 null", useReturnTypeSchema = true)

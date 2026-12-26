@@ -32,4 +32,8 @@ public class ApplicationEntity {
     private byte[] appKeyDigest;
 
     private OffsetDateTime createdAt;
+    private boolean allowCreate;
+    private int requestsPerMinute;
+    private int dailyQuota;
+    private OffsetDateTime keyExpiresAt;
 }

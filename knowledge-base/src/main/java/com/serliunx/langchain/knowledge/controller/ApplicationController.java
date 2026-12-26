@@ -1,9 +1,13 @@
 package com.serliunx.langchain.knowledge.controller;
 
+import com.serliunx.langchain.framework.permission.RequirePermission;
 import com.serliunx.langchain.framework.common.web.ApiResult;
 import com.serliunx.langchain.framework.common.web.PageQuery;
 import com.serliunx.langchain.framework.common.web.PageResult;
 import com.serliunx.langchain.framework.security.session.SessionContext;
+import com.serliunx.langchain.knowledge.dto.ApplicationCall;
+import com.serliunx.langchain.knowledge.dto.ApplicationPolicy;
+import com.serliunx.langchain.knowledge.service.ApplicationCallService;
 import com.serliunx.langchain.knowledge.dto.ApplicationCreateRequest;
 import com.serliunx.langchain.knowledge.dto.ApplicationCredentialsResponse;
 import com.serliunx.langchain.knowledge.dto.ApplicationKeyRotationRequest;
@@ -39,20 +43,43 @@ import java.util.UUID;
  * @since 2026/12/25
  */
 @RestController
+@RequirePermission("application:manage")
 @RequestMapping(path = "/api/applications", produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "应用管理")
 @SecurityRequirement(name = "bearerAuth")
 public class ApplicationController {
 
     private final ApplicationService applicationService;
+    private final ApplicationCallService calls;
 
     /**
      * 创建负责应用管理接口的控制器。
      *
      * @param applicationService 用于管理账号所属应用的服务
+     * @param calls 查询账号下的调用历史
      */
-    public ApplicationController(ApplicationService applicationService) {
+    public ApplicationController(ApplicationService applicationService, ApplicationCallService calls) {
+        this.calls = calls;
         this.applicationService = applicationService;
+    }
+
+    /** 按当前账号归属返回一个应用的完整权限设置。 */
+    @GetMapping("/policy")
+    @Operation(summary = "查询应用权限和调用限制")
+    public ApiResult<ApplicationPolicy> policy(@Parameter(description = "应用标识") @RequestParam("appId") UUID appId) {
+        return ApiResult.success(applicationService.policy(SessionContext.requireAccountId(), appId), "查询成功");
+    }
+
+    /** 分页返回当前账号下按应用或知识库筛选的脱敏调用记录。 */
+    @GetMapping("/calls")
+    @Operation(summary = "查询应用调用记录", description = "每个已认证的 HTTP 请求记一条，包含限流记录，保留 32 天。")
+    public ApiResult<PageResult<ApplicationCall>> calls(
+            @Parameter(description = "应用标识") @RequestParam(name = "appId", required = false) UUID appId,
+            @Parameter(description = "知识库标识") @RequestParam(name = "knowledgeBaseId", required = false) UUID knowledgeBaseId,
+            @Parameter(description = "页码，从 1 开始") @RequestParam(name = "page", defaultValue = "1") int page,
+            @Parameter(description = "每页条数，最多 100 条") @RequestParam(name = "size", defaultValue = "20") int size) {
+        return ApiResult.success(calls.calls(SessionContext.requireAccountId(), appId, knowledgeBaseId,
+                new PageQuery(page, size)), "查询成功");
     }
 
     /**

@@ -79,6 +79,17 @@ public interface KnowledgeDocumentService {
                                                String name, String format, String status);
 
     /**
+     * 根据同一组归属与筛选条件，在数据库中排序后分页。同值记录按标识降序排列。
+     *
+     * @param sortBy 排序字段，仅支持 fileName、format、sizeBytes、chunkCount、status、createdAt
+     * @param sortOrder 排序方向，asc 升序、desc 降序
+     * @return 当前页记录和总数
+     */
+    PageResult<KnowledgeDocumentResponse> list(UUID ownerAccountId, UUID knowledgeBaseId, PageQuery pagination,
+                                               String name, String format, String status,
+                                            String sortBy, String sortOrder);
+
+    /**
      * 查询指定知识库内的一个文档的元数据。
      *
      * @param ownerAccountId 所属账号标识

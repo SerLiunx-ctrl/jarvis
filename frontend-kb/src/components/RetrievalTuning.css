@@ -1,0 +1,7 @@
+.retrieval-tuning .rt-filter { display:grid; grid-template-columns:minmax(0,1fr) minmax(120px, 24%) auto; align-items:end; gap:10px }
+.retrieval-tuning .rt-rule { display:flex; flex-wrap:wrap; border-top:1px solid var(--line); gap:10px; justify-content:space-between; align-items:center; padding-top:10px }
+.retrieval-tuning .rt-rule > div:first-child { flex:1 1 200px; min-width:0 }
+.retrieval-tuning .rt-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr)); gap:12px }
+.retrieval-tuning .rt-warning { color:var(--danger) }
+@media(max-width:760px){.retrieval-tuning .rt-filter { grid-template-columns: minmax(0,1fr) auto }
+.retrieval-tuning .rt-filter > :first-child { grid-column:1/-1 }}

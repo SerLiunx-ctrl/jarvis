@@ -14,7 +14,8 @@ public enum AuthApiCode implements ApiCode {
     INVALID_PASSWORD(2002),
     USERNAME_ALREADY_EXISTS(2003),
     INVALID_CREDENTIALS(2004),
-    ACCOUNT_NOT_FOUND(2005);
+    ACCOUNT_NOT_FOUND(2005),
+    ACCOUNT_DISABLED(2006);
 
     private final int code;
 

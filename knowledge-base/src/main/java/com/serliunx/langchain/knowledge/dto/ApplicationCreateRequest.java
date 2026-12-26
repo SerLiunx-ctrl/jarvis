@@ -15,5 +15,6 @@ import java.util.UUID;
 public record ApplicationCreateRequest(
         @Schema(description = "应用名称，去除首尾空白后须包含 1 至 100 个字符",
                 requiredMode = Schema.RequiredMode.REQUIRED) String name,
-        @Schema(description = "需要绑定的知识库，省略时不绑定") List<UUID> knowledgeBaseIds) {
+        @Schema(description = "兼容旧客户端，省略 policy 时按所属账号可用的开放能力绑定并设置建库开关") List<UUID> knowledgeBaseIds,
+        @Schema(description = "逐库权限和调用限制，推荐使用") ApplicationPolicy policy) {
 }

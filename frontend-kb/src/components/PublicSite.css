@@ -31,24 +31,7 @@
   outline-offset: 3px;
 }
 
-.public-brand {
-  gap: 8px;
-  color: var(--ink);
-  font-size: 20px;
-  font-weight: 735;
-  letter-spacing: -.035em;
-}
-
-.public-brand-icon {
-  display: grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-control);
-  background: var(--accent-soft);
-  color: var(--primary-text);
-}
+.public-brand { flex: 0 0 150px; margin-left: -10px; }
 
 .public-nav { align-self: stretch; gap: 5px; }
 .public-nav a, .public-login, .auth-public-controls a {
@@ -191,11 +174,11 @@
 
 @media (max-width: 525px) {
   .public-container { width: calc(100% - 28px); }
-  .public-header-inner { min-height: 52px; gap: 7px; }
-  .public-brand { gap: 0; }
-  .public-brand > span:nth-child(2) { display: none; }
-  .public-brand-icon { width: 30px; height: 30px; }
-  .public-nav { gap: 0; }
+  .public-header-inner { flex-wrap: wrap; gap: 0 6px; padding-top: 4px; }
+  .public-brand { flex-basis: 132px; }
+  .public-nav { order: 3; width: 100%; }
+  .public-nav a { flex: 1; justify-content: center; }
+  .public-docs .api-docs [id] { scroll-margin-top: 94px; }
   .public-nav a, .public-login { padding: 8px 6px; font-size: 12px; }
   .public-header-actions { gap: 3px; }
   .public-header-cta { min-height: 32px; padding-inline: 7px; font-size: 12px; }

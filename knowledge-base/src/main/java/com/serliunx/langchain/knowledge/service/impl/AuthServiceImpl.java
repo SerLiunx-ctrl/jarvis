@@ -16,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -101,6 +102,7 @@ public class AuthServiceImpl implements AuthService {
      * @throws SessionStoreUnavailableException 会话存储无法创建会话时抛出
      */
     @Override
+    @Transactional
     public IssuedSession login(String username, String password) {
         if (!validUsername(username) || !fitsBcrypt(password)) {
             throw invalidCredentials();
@@ -114,6 +116,13 @@ public class AuthServiceImpl implements AuthService {
             throw invalidCredentials();
         }
         UUID accountId = account.orElseThrow(AuthServiceImpl::invalidCredentials).getId();
+        // 条件更新持有账号行锁直至签发结束，避免与管理员停用、清退会话交错。
+        if (accountMapper.update(Wrappers.<AccountEntity>lambdaUpdate()
+                .eq(AccountEntity::getId, accountId)
+                .eq(AccountEntity::getEnabled, true)
+                .set(AccountEntity::getLastLoginAt, OffsetDateTime.now())) != 1) {
+            throw new KnowledgeApiException(HttpStatus.FORBIDDEN, AuthApiCode.ACCOUNT_DISABLED, "账号已停用");
+        }
         return sessionService.issue(accountId);
     }
 
@@ -133,14 +142,17 @@ public class AuthServiceImpl implements AuthService {
      *
      * @param accountId 待查询的账号标识
      * @return 账号的标识、用户名和创建时间
-     * @throws KnowledgeApiException 账号不存在时抛出
+     * @throws KnowledgeApiException 账号不存在或已停用时抛出
      */
     @Override
     public AccountResponse findAccount(UUID accountId) {
-        return Optional.ofNullable(accountMapper.selectById(accountId))
-                .map(AuthServiceImpl::toAccountResponse)
+        var account = Optional.ofNullable(accountMapper.selectById(accountId))
                 .orElseThrow(() -> new KnowledgeApiException(HttpStatus.NOT_FOUND, AuthApiCode.ACCOUNT_NOT_FOUND,
                         "账号不存在"));
+        if (!Boolean.TRUE.equals(account.getEnabled())) {
+            throw new KnowledgeApiException(HttpStatus.FORBIDDEN, AuthApiCode.ACCOUNT_DISABLED, "账号已停用");
+        }
+        return toAccountResponse(account);
     }
 
     private static AccountResponse toAccountResponse(AccountEntity account) {

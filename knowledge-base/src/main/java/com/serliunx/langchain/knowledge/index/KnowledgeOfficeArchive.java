@@ -2,8 +2,9 @@ package com.serliunx.langchain.knowledge.index;
 
 import com.serliunx.langchain.knowledge.index.KnowledgeDocumentChunker.InvalidDocumentException;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.zip.ZipInputStream;
 
 /**
@@ -20,11 +21,11 @@ final class KnowledgeOfficeArchive {
     private KnowledgeOfficeArchive() {
     }
 
-    static void validate(byte[] bytes, String format) throws IOException {
+    static void validate(Path file, String format) throws IOException {
         int entries = 0;
         long expandedBytes = 0;
         var buffer = new byte[8192];
-        try (var zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {
+        try (var zip = new ZipInputStream(Files.newInputStream(file))) {
             while (zip.getNextEntry() != null) {
                 if (++entries > MAX_ENTRIES) {
                     throw new InvalidDocumentException(format + " 文档包含过多文件条目，无法建立索引");

@@ -10,7 +10,10 @@ import com.serliunx.langchain.knowledge.dto.KnowledgeDocumentResponse;
 import com.serliunx.langchain.knowledge.dto.KnowledgeSearchRequest;
 import com.serliunx.langchain.knowledge.dto.KnowledgeSearchResponse;
 
-import java.io.InputStream;
+import com.serliunx.langchain.knowledge.dto.PublicChunkContext;
+import org.springframework.core.io.InputStreamSource;
+
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -64,13 +67,22 @@ public interface KnowledgeOpenApiService {
      * @param knowledgeBaseId 文档所属知识库
      * @param fileName 原始文件名
      * @param sizeBytes 文件字节数
-     * @param content 由调用方关闭的文件内容流
+     * @param content 支持按需再次读取的文件来源
+     * @param idempotencyKey 可选幂等键
      * @param chunkSizeCharacters 文档级切片长度，为 {@code null} 时继承知识库设置
      * @param chunkOverlapCharacters 文档级切片重叠长度，为 {@code null} 时继承知识库设置
      * @return 已保存的文档信息及索引状态
      */
     KnowledgeDocumentResponse upload(ApplicationPrincipal principal, UUID knowledgeBaseId, String fileName, long sizeBytes,
-                                     InputStream content, Integer chunkSizeCharacters, Integer chunkOverlapCharacters);
+                                     InputStreamSource content, Integer chunkSizeCharacters,
+                                     Integer chunkOverlapCharacters, String idempotencyKey);
+
+    /** 按顺序执行一批独立问题，执行前核验所有目标知识库的权限。 */
+    List<KnowledgeSearchResponse> batch(ApplicationPrincipal principal, List<KnowledgeSearchRequest> requests);
+
+    /** 查询可见的原文切片，前后窗口分别最多五片。 */
+    PublicChunkContext context(ApplicationPrincipal principal, UUID knowledgeBaseId, UUID documentId,
+                               UUID chunkId, int window);
 
     /**
      * 分页查询应用可访问知识库的文档。

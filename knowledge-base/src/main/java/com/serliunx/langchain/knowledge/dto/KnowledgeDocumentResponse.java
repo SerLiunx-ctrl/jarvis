@@ -35,7 +35,7 @@ public record KnowledgeDocumentResponse(
         @Schema(description = "所属知识库标识") UUID knowledgeBaseId,
         @Schema(description = "引用的账号文件标识") UUID fileId,
         @Schema(description = "文档文件名") String fileName,
-        @Schema(description = "文档格式", allowableValues = {"TXT", "MARKDOWN", "DOC", "DOCX", "XLS", "XLSX", "PDF"}) String format,
+        @Schema(description = "文档格式", allowableValues = {"TXT", "MARKDOWN", "DOC", "DOCX", "XLS", "XLSX", "PDF", "PNG", "JPEG", "PPT", "PPTX", "CSV", "JSON", "XML", "HTML"}) String format,
         @Schema(description = "文件大小，单位为字节") long sizeBytes,
         @Schema(description = "最新一轮任务状态，PENDING 待索引，PROCESSING 处理中，READY 已完成，FAILED 失败",
                 allowableValues = {"PENDING", "PROCESSING", "READY", "FAILED"}, example = "PENDING") String status,
@@ -49,5 +49,10 @@ public record KnowledgeDocumentResponse(
         @Schema(description = "文档索引使用的向量模型名称，历史值未知时为空") String embeddingModel,
         @Schema(description = "文档索引使用的向量维度，历史值未知时为空") Integer embeddingDimensions,
         @Schema(description = "文档索引每个切片的最大字符数，历史值未知时为空") Integer chunkSizeCharacters,
-        @Schema(description = "文档索引相邻切片的重叠字符数，历史值未知时为空") Integer chunkOverlapCharacters) {
+        @Schema(description = "文档索引相邻切片的重叠字符数，历史值未知时为空") Integer chunkOverlapCharacters,
+        @Schema(description = "最近发布的原件版本，未发布时为空") Integer indexedVersion,
+        @Schema(description = "最新原件版本") Integer latestVersion,
+        @Schema(description = "当前命中的是历史版本") boolean outdated,
+        @Schema(description = "审核状态，自动发布的文档为 PUBLISHED") String reviewState,
+        @Schema(description = "任务优先级，范围 -5 到 5") Integer priority) {
 }

@@ -1,9 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowRight, CircleAlert, Eye, EyeOff, Info, Layers3, LoaderCircle, LockKeyhole, UserRound, X } from 'lucide-react'
+import { ArrowRight, CircleAlert, Eye, EyeOff, Info, LoaderCircle, LockKeyhole, UserRound, X } from 'lucide-react'
+import { BrandLogo } from './BrandLogo'
 import { api, ApiError } from '../api'
 import type { AccountResponse, EmbeddingProvider, KnowledgeBaseRequest, KnowledgeBaseResponse, TokenResponse } from '../api'
 import { FilePicker } from './FilePicker'
+import { EmbeddingChoice } from './ModelChoices'
+import { useCan } from '../access'
+import { ProcessingTemplates, type ProcessingRules } from './ProcessingTemplates'
 import './AuthPage.css'
 
 export function Modal({ children, title, onClose, wide = false }: {
@@ -106,8 +110,7 @@ export function AuthPage({ mode, onModeChange, onSuccess, notice, appearanceCont
       <div className="auth-page__appearance">{appearanceControl}</div>
       <aside className="auth-page__visual" aria-label="Jarvis 知识库工作台">
         <div className="auth-page__brand">
-          <span className="auth-page__brand-icon"><Layers3 size={21} aria-hidden="true" /></span>
-          <span>Jarvis</span>
+          <BrandLogo />
         </div>
         <div className="auth-page__feature">
           <AuthIllustration />
@@ -264,6 +267,8 @@ export function LibraryEditor({ token, library, onSave, onClose }: {
   onClose: () => void
 }) {
   const [name, setName] = useState(library?.name ?? '')
+  const can = useCan()
+  const canLink = can('document:upload') && can('document:read')
   const [provider, setProvider] = useState<EmbeddingProvider | ''>(library?.embeddingProvider ?? '')
   const [model, setModel] = useState(library?.embeddingModel ?? '')
   const [dimensions, setDimensions] = useState(library?.embeddingDimensions.toString() ?? '')
@@ -275,6 +280,7 @@ export function LibraryEditor({ token, library, onSave, onClose }: {
   const [error, setError] = useState('')
   const [fileIds, setFileIds] = useState<string[]>([])
   const [pickingFiles, setPickingFiles] = useState(false)
+  const [processing, setProcessing] = useState<ProcessingRules>()
   const title = library ? '编辑知识库' : '新建知识库'
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -293,7 +299,8 @@ export function LibraryEditor({ token, library, onSave, onClose }: {
         embeddingDimensions: dimensions === '' ? undefined : Number(dimensions),
         chunkSizeCharacters: size === '' ? undefined : Number(size),
         chunkOverlapCharacters: overlap === '' ? undefined : Number(overlap),
-        fileIds: library ? undefined : fileIds,
+        fileIds: library || !canLink ? undefined : fileIds,
+        processing: !library && can('kb:processing') ? processing : undefined,
       }, library ? enabled : undefined)
     } catch (err) {
       setError(err instanceof Error ? err.message : '保存失败，请重试')
@@ -303,11 +310,17 @@ export function LibraryEditor({ token, library, onSave, onClose }: {
 
   return <Modal title={title} onClose={() => { if (!pending) onClose() }} wide>
     <h2>{title}</h2>
-    <p className="modal-lead">{library ? '配置向量模型和后续引用文档的切片参数。' : '可引用已上传的文件，创建后会为所选文档建立索引。'}</p>
+    <p className="modal-lead">{library ? '切片参数适用于后续加入的文档。已有文档的知识库请通过「整库重建」迁移向量模型。' : canLink ? '可引用已上传的文件，创建后会为所选文档建立索引。' : '填写名称并选择索引设置。'}</p>
     <form className="modal-form" onSubmit={submit}>
       <label>知识库名称<input autoFocus required maxLength={100} value={name} placeholder="例如 产品与研发文档"
         onChange={event => setName(event.target.value)} /></label>
-      {!library && <>
+      {!library && <ProcessingTemplates token={token} creating onChange={rules=>{
+        setProcessing(rules)
+        setSize(rules?.chunkSizeCharacters.toString()??'')
+        setOverlap(rules?.chunkOverlapCharacters.toString()??'')
+        setAdvanced(Boolean(rules))
+      }}/>}
+      {!library && canLink && <>
         <button type="button" className="advanced-toggle" aria-expanded={pickingFiles} onClick={() => setPickingFiles(value => !value)}>
           {pickingFiles ? '收起文件选择' : '选择已上传文件'}{fileIds.length > 0 && `（已选 ${fileIds.length} 项）`}
         </button>
@@ -322,6 +335,9 @@ export function LibraryEditor({ token, library, onSave, onClose }: {
         {advanced ? '收起索引配置' : '展开索引配置'}
       </button>
       {advanced && <div className="form-grid">
+        <EmbeddingChoice token={token} provider={provider} model={model} dimensions={dimensions} onPick={value => {
+          setProvider(value.provider); setModel(value.name); setDimensions(String(value.dimensions))
+        }} />
         <label>向量供应商<select value={provider} onChange={event => setProvider(event.target.value as EmbeddingProvider | '')}>
           <option value="">使用默认值</option><option value="ollama">Ollama</option>
           <option value="openai-compatible">OpenAI 兼容</option>

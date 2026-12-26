@@ -1,5 +1,6 @@
 package com.serliunx.langchain.knowledge.service.impl;
 
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -39,7 +40,7 @@ import java.util.UUID;
 @Service
 public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
 
-    private static final Set<String> FORMATS = Set.of("TXT", "MARKDOWN", "DOC", "DOCX", "XLS", "XLSX", "PDF");
+    private static final Set<String> FORMATS = Set.of("TXT", "MARKDOWN", "DOC", "DOCX", "XLS", "XLSX", "PDF", "PNG", "JPEG", "PPT", "PPTX", "CSV", "JSON", "XML", "HTML");
     private static final Set<String> INDEX_STATUSES = Set.of("PENDING", "PROCESSING", "READY", "FAILED");
 
     private final KnowledgeBaseService knowledgeBaseService;
@@ -122,7 +123,20 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
     @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PageResult<KnowledgeDocumentResponse> list(UUID ownerAccountId, UUID knowledgeBaseId, PageQuery pagination,
-                                                      String name, String format, String status) {
+                                               String name, String format, String status) {
+        return list(ownerAccountId, knowledgeBaseId, pagination, name, format, status, "createdAt", "desc");
+    }
+
+    /**
+     * 按校验后的排序字段在数据库中排序，再执行分页。
+     *
+     * {@inheritDoc}
+     */
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public PageResult<KnowledgeDocumentResponse> list(UUID ownerAccountId, UUID knowledgeBaseId, PageQuery pagination,
+                                                      String name, String format, String status,
+                                                String sortBy, String sortOrder) {
         knowledgeBaseService.find(ownerAccountId, knowledgeBaseId);
         String term = name == null || name.isBlank() ? null : name.strip();
         String targetFormat = format == null || format.isBlank() ? null : format.strip().toUpperCase(Locale.ROOT);
@@ -131,17 +145,30 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
             throw new ApiException(HttpStatus.BAD_REQUEST, CommonApiCode.INVALID_REQUEST, "搜索词不能包含空字符");
         }
         if (targetFormat != null && !FORMATS.contains(targetFormat)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, CommonApiCode.INVALID_REQUEST, "文档格式筛选须为 TXT、MARKDOWN、DOC、DOCX、XLS、XLSX 或 PDF");
+            throw new ApiException(HttpStatus.BAD_REQUEST, CommonApiCode.INVALID_REQUEST, "文档格式筛选须为 TXT、MARKDOWN、DOC、DOCX、XLS、XLSX、PDF、PNG、JPEG、PPT、PPTX、CSV、JSON、XML、HTML");
         }
         if (targetStatus != null && !INDEX_STATUSES.contains(targetStatus)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, CommonApiCode.INVALID_REQUEST, "索引状态筛选须为 PENDING、PROCESSING、READY 或 FAILED");
         }
+        if (!"asc".equalsIgnoreCase(sortOrder) && !"desc".equalsIgnoreCase(sortOrder)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, CommonApiCode.INVALID_REQUEST, "排序方向仅支持 asc 和 desc");
+        }
+        SFunction<KnowledgeDocumentEntity, ?> column = switch (sortBy) {
+            case "fileName" -> KnowledgeDocumentEntity::getFileName;
+            case "format" -> KnowledgeDocumentEntity::getFormat;
+            case "sizeBytes" -> KnowledgeDocumentEntity::getSizeBytes;
+            case "chunkCount" -> KnowledgeDocumentEntity::getChunkCount;
+            case "status" -> KnowledgeDocumentEntity::getStatus;
+            case "createdAt" -> KnowledgeDocumentEntity::getCreatedAt;
+            default -> throw new ApiException(HttpStatus.BAD_REQUEST, CommonApiCode.INVALID_REQUEST, "不支持此排序字段");
+        };
         var page = documentMapper.selectPage(new Page<>(pagination.page(), pagination.size()),
                 inKnowledgeBase(knowledgeBaseId)
                         .apply(term != null, "strpos(lower(file_name), lower({0})) > 0", term)
                         .eq(targetFormat != null, KnowledgeDocumentEntity::getFormat, targetFormat)
                         .eq(targetStatus != null, KnowledgeDocumentEntity::getStatus, targetStatus)
-                        .orderByDesc(KnowledgeDocumentEntity::getCreatedAt, KnowledgeDocumentEntity::getId));
+                        .orderBy(true, "asc".equalsIgnoreCase(sortOrder), column)
+                        .orderByDesc(KnowledgeDocumentEntity::getId));
         var records = page.getRecords().stream().map(KnowledgeDocumentServiceImpl::toResponse).toList();
         return new PageResult<>(records, page.getCurrent(), page.getSize(), page.getTotal());
     }
@@ -175,6 +202,7 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 .eq(KnowledgeDocumentEntity::getKnowledgeBaseId, knowledgeBaseId)
                 .eq(KnowledgeDocumentEntity::getId, documentId)
                 .in(KnowledgeDocumentEntity::getStatus, "READY", "FAILED")
+                .in(KnowledgeDocumentEntity::getReviewState, "PUBLISHED", "APPROVED")
                 .set(KnowledgeDocumentEntity::getStatus, "PENDING")
                 .set(KnowledgeDocumentEntity::getAttemptCount, 0)
                 .set(KnowledgeDocumentEntity::getNextAttemptAt, now)
@@ -225,11 +253,20 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 document.getAttemptCount(), document.getChunkCount(), document.getIndexedAt(), document.getLastError(),
                 indexProgress(document),
                 document.getEmbeddingProvider(), document.getEmbeddingModel(), document.getEmbeddingDimensions(),
-                document.getChunkSizeCharacters(), document.getChunkOverlapCharacters());
+                document.getChunkSizeCharacters(), document.getChunkOverlapCharacters(),
+                document.getIndexedVersion(), document.getSourceVersion(),
+                document.getIndexedAt() != null && !java.util.Objects.equals(document.getIndexedVersion(),document.getSourceVersion()),
+                document.getReviewState(), document.getPriority());
     }
 
     private static KnowledgeDocumentIndexProgress indexProgress(KnowledgeDocumentEntity document) {
         OffsetDateTime updatedAt = document.getIndexProgressAt();
+        if ("PENDING".equals(document.getStatus()) && Boolean.TRUE.equals(document.getPaused())) {
+            return new KnowledgeDocumentIndexProgress(KnowledgeIndexStage.PAUSED, 0, null, updatedAt);
+        }
+        if ("FAILED".equals(document.getStatus()) && "用户已取消".equals(document.getLastError())) {
+            return new KnowledgeDocumentIndexProgress(KnowledgeIndexStage.CANCELLED, 0, null, updatedAt);
+        }
         return switch (document.getStatus()) {
             case "PENDING" -> new KnowledgeDocumentIndexProgress(KnowledgeIndexStage.QUEUED, 0, null,
                     updatedAt == null ? document.getCreatedAt() : updatedAt);

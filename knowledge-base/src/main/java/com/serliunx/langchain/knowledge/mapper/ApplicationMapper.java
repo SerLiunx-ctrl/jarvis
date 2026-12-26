@@ -31,6 +31,7 @@ public interface ApplicationMapper extends BaseMapper<ApplicationEntity> {
             WHERE app.id = #{appId}
               AND app.owner_account_id = #{ownerAccountId}
               AND app.enabled
+              AND (app.key_expires_at IS NULL OR app.key_expires_at > CURRENT_TIMESTAMP)
               AND kb.enabled
             """;
 
@@ -58,11 +59,14 @@ public interface ApplicationMapper extends BaseMapper<ApplicationEntity> {
      * @param appId 已认证的应用标识
      * @param ownerAccountId 应用所属账号
      * @param knowledgeBaseId 目标知识库
+     * @param permission 所需权限位，0 代表仅验证绑定
      * @return 知识库可由当前应用访问时返回 {@code true}
      */
-    @Select("SELECT EXISTS (SELECT 1 " + ACCESS_SCOPE + " AND kb.id = #{knowledgeBaseId})")
+    @Select("SELECT EXISTS (SELECT 1 " + ACCESS_SCOPE + " AND kb.id = #{knowledgeBaseId}"
+            + " AND (app_grant.permissions & #{permission}) = #{permission})")
     boolean canAccessKnowledgeBase(@Param("appId") UUID appId, @Param("ownerAccountId") UUID ownerAccountId,
-                                   @Param("knowledgeBaseId") UUID knowledgeBaseId);
+                                   @Param("knowledgeBaseId") UUID knowledgeBaseId,
+                                   @Param("permission") int permission);
 
     /**
      * 锁定启用的应用，防止事务进行中的授权变更和应用停用。
@@ -75,6 +79,7 @@ public interface ApplicationMapper extends BaseMapper<ApplicationEntity> {
             SELECT TRUE
               FROM knowledge_application
              WHERE id = #{appId} AND owner_account_id = #{ownerAccountId} AND enabled
+               AND (key_expires_at IS NULL OR key_expires_at > CURRENT_TIMESTAMP)
              FOR SHARE
             """)
     Boolean lockEnabledApplication(@Param("appId") UUID appId, @Param("ownerAccountId") UUID ownerAccountId);
@@ -87,7 +92,7 @@ public interface ApplicationMapper extends BaseMapper<ApplicationEntity> {
      * @param knowledgeBaseId 待修改的知识库标识
      * @return 知识库可访问且已锁定时为 {@code true}，否则为 {@code null}
      */
-    @Select("SELECT TRUE " + ACCESS_SCOPE + " AND kb.id = #{knowledgeBaseId} FOR UPDATE OF kb")
+    @Select("SELECT TRUE " + ACCESS_SCOPE + " AND kb.id = #{knowledgeBaseId} AND (app_grant.permissions & 16) = 16 FOR UPDATE OF kb")
     Boolean lockKnowledgeBaseForUpdate(@Param("appId") UUID appId, @Param("ownerAccountId") UUID ownerAccountId,
                                        @Param("knowledgeBaseId") UUID knowledgeBaseId);
 
@@ -97,10 +102,34 @@ public interface ApplicationMapper extends BaseMapper<ApplicationEntity> {
      * @param appId 已加锁的应用标识
      * @param ownerAccountId 应用所属账号
      * @param knowledgeBaseId 文档所属知识库标识
+     * @param permission 所需的文档写入或管理权限位
      * @return 知识库可访问且已锁定时为 {@code true}，否则为 {@code null}
      */
-    @Select("SELECT TRUE " + ACCESS_SCOPE + " AND kb.id = #{knowledgeBaseId} FOR NO KEY UPDATE OF kb")
+    @Select("SELECT TRUE " + ACCESS_SCOPE + " AND kb.id = #{knowledgeBaseId} "
+            + "AND (app_grant.permissions & #{permission}) = #{permission} FOR NO KEY UPDATE OF kb")
     Boolean lockKnowledgeBaseForDocumentWrite(@Param("appId") UUID appId,
                                               @Param("ownerAccountId") UUID ownerAccountId,
-                                              @Param("knowledgeBaseId") UUID knowledgeBaseId);
+                                              @Param("knowledgeBaseId") UUID knowledgeBaseId,
+                                              @Param("permission") int permission);
+
+    /** 读取已锁定应用的建库开关。 */
+    @Select("SELECT allow_create FROM knowledge_application WHERE id = #{appId} AND owner_account_id = #{owner}")
+    boolean allowsCreate(@Param("appId") UUID appId, @Param("owner") UUID owner);
+
+    /** 通过原子更新同时占用分钟和日额度。冲突时 PostgreSQL 在行锁中复查两个计数器。 */
+    @Select(value = """
+            INSERT INTO knowledge_application_usage AS u
+                (application_id, minute_start, minute_count, day_start, day_count)
+            VALUES (#{appId}, date_trunc('minute', CURRENT_TIMESTAMP, 'UTC'), 1,
+                    date_trunc('day', CURRENT_TIMESTAMP, 'UTC'), 1)
+            ON CONFLICT (application_id) DO UPDATE SET
+                minute_start = greatest(u.minute_start, excluded.minute_start),
+                minute_count = CASE WHEN u.minute_start < excluded.minute_start THEN 1 ELSE u.minute_count + 1 END,
+                day_start = greatest(u.day_start, excluded.day_start),
+                day_count = CASE WHEN u.day_start < excluded.day_start THEN 1 ELSE u.day_count + 1 END
+            WHERE (#{rpm} = 0 OR u.minute_start < excluded.minute_start OR u.minute_count < #{rpm})
+              AND (#{daily} = 0 OR u.day_start < excluded.day_start OR u.day_count < #{daily})
+            RETURNING TRUE
+            """, affectData = true)
+    Boolean takeQuota(@Param("appId") UUID appId, @Param("rpm") int rpm, @Param("daily") int daily);
 }

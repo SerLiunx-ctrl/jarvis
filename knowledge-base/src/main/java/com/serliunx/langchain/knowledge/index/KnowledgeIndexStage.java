@@ -13,5 +13,7 @@ public enum KnowledgeIndexStage {
     EMBEDDING,
     PUBLISHING,
     COMPLETED,
-    FAILED
+    FAILED,
+    PAUSED,
+    CANCELLED
 }

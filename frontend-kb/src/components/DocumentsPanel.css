@@ -96,16 +96,16 @@
   --file-name-gap: 9px;
   --table-edge-padding: 14px;
   width: 100%;
-  min-width: 44rem;
+  min-width: 56rem;
   table-layout: fixed;
   border-collapse: collapse;
 }
 
-.docs-col-format { width: max(4.5rem, 11cqw); }
-.docs-col-size { width: max(5.5rem, 10cqw); }
+.docs-col-format { width: clamp(4.5rem, 8cqw, 8rem); }
+.docs-col-size { width: clamp(5.5rem, 9cqw, 9rem); }
 .docs-col-status { width: max(6.5rem, 13cqw); }
 .docs-col-date { width: max(11rem, 18cqw); }
-.docs-col-actions { width: max(4.25rem, 8cqw); }
+.docs-col-actions { width: max(6rem, 8cqw); }
 
 .docs-table :is(th, td) {
   padding-inline: 12px;
@@ -128,9 +128,7 @@
   border-bottom: 1px solid var(--line);
 }
 
-.docs-table :is(th, td):nth-child(3) { text-align: end; }
-.docs-table :is(th, td):nth-child(3),
-.docs-table :is(th, td):nth-child(5) { font-variant-numeric: tabular-nums; }
+
 .docs-table :is(th, td):last-child { text-align: center; }
 
 .docs-table tr:hover td { background: var(--canvas); }
@@ -145,7 +143,10 @@
   content: '';
 }
 .docs-table td:first-child { padding-inline-start: var(--table-edge-padding); }
-.docs-table th:first-child { padding-inline-start: calc(var(--table-edge-padding) + var(--file-icon-size) + var(--file-name-gap)); }
+.docs-table th:first-child { padding-inline-start: var(--table-edge-padding); }
+.docs-table th[data-column="fileName"] { padding-inline-start: calc(10px + var(--file-icon-size) + var(--file-name-gap)); }
+.docs-table :is(td, th) input { margin:0; accent-color: var(--primary); }
+.docs-table td:last-child button + button { margin-left: 4px; }
 
 .docs-file-name {
   min-width: 0;

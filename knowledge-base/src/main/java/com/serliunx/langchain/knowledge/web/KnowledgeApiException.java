@@ -2,6 +2,8 @@ package com.serliunx.langchain.knowledge.web;
 
 import com.serliunx.langchain.framework.common.web.ApiCode;
 import com.serliunx.langchain.framework.common.web.ApiException;
+import com.serliunx.langchain.knowledge.service.KnowledgeBaseApiCode;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 
 /**
@@ -21,5 +23,10 @@ public final class KnowledgeApiException extends ApiException {
      */
     public KnowledgeApiException(HttpStatusCode status, ApiCode apiCode, String message) {
         super(status, apiCode, message);
+    }
+
+    /** 将知识库不存在和不属于当前账号统一处理为同一资源不存在错误。 */
+    public static KnowledgeApiException missingLibrary() {
+        return new KnowledgeApiException(HttpStatus.NOT_FOUND, KnowledgeBaseApiCode.KNOWLEDGE_BASE_NOT_FOUND, "知识库不存在");
     }
 }

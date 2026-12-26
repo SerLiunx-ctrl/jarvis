@@ -8,6 +8,7 @@ import com.serliunx.langchain.knowledge.entity.KnowledgeDocumentEntity;
 import com.serliunx.langchain.knowledge.mapper.KnowledgeBaseMapper;
 import com.serliunx.langchain.knowledge.mapper.KnowledgeDocumentChunkMapper;
 import com.serliunx.langchain.knowledge.mapper.KnowledgeDocumentMapper;
+import com.serliunx.langchain.knowledge.service.WorkloadService;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +38,7 @@ public class KnowledgeDocumentIndexRepository {
     private final KnowledgeDocumentChunkMapper chunkMapper;
     private final KnowledgeBaseMapper knowledgeBaseMapper;
     private final KnowledgeIndexSettingsResolver indexSettingsResolver;
+    private final WorkloadService workload;
 
     /**
      * 创建文档索引任务和切片的持久化组件。
@@ -45,10 +47,13 @@ public class KnowledgeDocumentIndexRepository {
      * @param chunkMapper 文档切片的数据访问组件
      * @param knowledgeBaseMapper 提供历史文档所需的知识库设置
      * @param indexSettingsResolver 合并和校验历史任务缺失的索引参数
+     * @param workload 在同一事务内公平分配索引并发名额
      */
     public KnowledgeDocumentIndexRepository(KnowledgeDocumentMapper documentMapper, KnowledgeDocumentChunkMapper chunkMapper,
                                             KnowledgeBaseMapper knowledgeBaseMapper,
-                                            KnowledgeIndexSettingsResolver indexSettingsResolver) {
+                                            KnowledgeIndexSettingsResolver indexSettingsResolver,
+                                            WorkloadService workload) {
+        this.workload = workload;
         this.documentMapper = documentMapper;
         this.chunkMapper = chunkMapper;
         this.knowledgeBaseMapper = knowledgeBaseMapper;
@@ -72,43 +77,39 @@ public class KnowledgeDocumentIndexRepository {
         OffsetDateTime currentTime = utc(now);
         OffsetDateTime leaseUntil = leaseUntil(now, leaseDuration);
         failExhaustedClaims(currentTime, maxAttempts);
+        UUID taskId = workload.next(false, currentTime, maxAttempts);
+        if (taskId == null) return Optional.empty();
 
-        List<KnowledgeDocumentEntity> candidates = documentMapper.selectList(Wrappers.<KnowledgeDocumentEntity>lambdaQuery()
+        var candidate = documentMapper.selectOne(Wrappers.<KnowledgeDocumentEntity>lambdaQuery()
                 .select(KnowledgeDocumentEntity::getId, KnowledgeDocumentEntity::getKnowledgeBaseId,
                         KnowledgeDocumentEntity::getFormat, KnowledgeDocumentEntity::getAttemptCount,
                         KnowledgeDocumentEntity::getEmbeddingInputVersion, KnowledgeDocumentEntity::getStorageBucket)
-                .lt(KnowledgeDocumentEntity::getAttemptCount, maxAttempts)
+                .eq(KnowledgeDocumentEntity::getId, taskId));
+
+        if (candidate == null) return Optional.empty();
+        UUID claimId = UUID.randomUUID();
+        int attempts = candidate.getAttemptCount() + 1;
+        int changed = documentMapper.update(Wrappers.<KnowledgeDocumentEntity>lambdaUpdate()
+                .eq(KnowledgeDocumentEntity::getId, candidate.getId())
+                .eq(KnowledgeDocumentEntity::getAttemptCount, candidate.getAttemptCount())
+                .apply("NOT paused AND review_state IN ('APPROVED','PUBLISHED')")
                 .and(eligible -> eligible.eq(KnowledgeDocumentEntity::getStatus, PENDING)
                         .le(KnowledgeDocumentEntity::getNextAttemptAt, currentTime)
                         .or(expired -> expired.eq(KnowledgeDocumentEntity::getStatus, PROCESSING)
                                 .le(KnowledgeDocumentEntity::getLeaseUntil, currentTime)))
-                .orderByAsc(KnowledgeDocumentEntity::getCreatedAt, KnowledgeDocumentEntity::getId)
-                .last("LIMIT 16"));
-
-        for (KnowledgeDocumentEntity candidate : candidates) {
-            UUID claimId = UUID.randomUUID();
-            int attempts = candidate.getAttemptCount() + 1;
-            int changed = documentMapper.update(Wrappers.<KnowledgeDocumentEntity>lambdaUpdate()
-                    .eq(KnowledgeDocumentEntity::getId, candidate.getId())
-                    .eq(KnowledgeDocumentEntity::getAttemptCount, candidate.getAttemptCount())
-                    .and(eligible -> eligible.eq(KnowledgeDocumentEntity::getStatus, PENDING)
-                            .le(KnowledgeDocumentEntity::getNextAttemptAt, currentTime)
-                            .or(expired -> expired.eq(KnowledgeDocumentEntity::getStatus, PROCESSING)
-                                    .le(KnowledgeDocumentEntity::getLeaseUntil, currentTime)))
-                    .set(KnowledgeDocumentEntity::getStatus, PROCESSING)
-                    .set(KnowledgeDocumentEntity::getAttemptCount, attempts)
-                    .set(KnowledgeDocumentEntity::getClaimId, claimId)
-                    .set(KnowledgeDocumentEntity::getLeaseUntil, leaseUntil)
-                    .set(KnowledgeDocumentEntity::getIndexStage, KnowledgeIndexStage.PARSING.name())
-                    .set(KnowledgeDocumentEntity::getIndexProcessedChunks, 0)
-                    .set(KnowledgeDocumentEntity::getIndexTotalChunks, null)
-                    .set(KnowledgeDocumentEntity::getIndexProgressAt, currentTime)
-                    .set(KnowledgeDocumentEntity::getLastError, null));
-            if (changed == 1) {
-                return Optional.of(new Claim(candidate.getId(), candidate.getKnowledgeBaseId(),
-                        candidate.getFormat(), claimId, attempts, candidate.getEmbeddingInputVersion(),
-                        candidate.getStorageBucket()));
-            }
+                .set(KnowledgeDocumentEntity::getStatus, PROCESSING)
+                .set(KnowledgeDocumentEntity::getAttemptCount, attempts)
+                .set(KnowledgeDocumentEntity::getClaimId, claimId)
+                .set(KnowledgeDocumentEntity::getLeaseUntil, leaseUntil)
+                .set(KnowledgeDocumentEntity::getIndexStage, KnowledgeIndexStage.PARSING.name())
+                .set(KnowledgeDocumentEntity::getIndexProcessedChunks, 0)
+                .set(KnowledgeDocumentEntity::getIndexTotalChunks, null)
+                .set(KnowledgeDocumentEntity::getIndexProgressAt, currentTime)
+                .set(KnowledgeDocumentEntity::getLastError, null));
+        if (changed == 1) {
+            return Optional.of(new Claim(candidate.getId(), candidate.getKnowledgeBaseId(),
+                    candidate.getFormat(), claimId, attempts, candidate.getEmbeddingInputVersion(),
+                    candidate.getStorageBucket()));
         }
         return Optional.empty();
     }
@@ -227,6 +228,17 @@ public class KnowledgeDocumentIndexRepository {
             return false;
         }
 
+        if (Boolean.TRUE.equals(documentMapper.selectById(claim.documentId()).getCurated())) {
+            for (Chunk chunk : chunks) {
+                int count = chunkMapper.update(Wrappers.<KnowledgeDocumentChunkEntity>lambdaUpdate()
+                        .set(KnowledgeDocumentChunkEntity::getEmbedding, chunk.embedding(),
+                                "typeHandler=com.serliunx.langchain.knowledge.index.PgVectorTypeHandler")
+                        .eq(KnowledgeDocumentChunkEntity::getDocumentId, claim.documentId())
+                        .eq(KnowledgeDocumentChunkEntity::getChunkIndex, chunk.index()));
+                if (count != 1) throw new IllegalStateException("人工切片位置已变动");
+            }
+            return true;
+        }
         chunkMapper.delete(Wrappers.<KnowledgeDocumentChunkEntity>lambdaQuery()
                 .eq(KnowledgeDocumentChunkEntity::getDocumentId, claim.documentId()));
         for (Chunk chunk : chunks) {
@@ -273,9 +285,24 @@ public class KnowledgeDocumentIndexRepository {
         return documentMapper.update(update) == 1;
     }
 
+    /** 模型暂时没有名额时归还任务，保留已发布索引并退还本次尝试。 */
+    public void defer(Claim claim, Instant now) {
+        documentMapper.update(activeClaim(claim, utc(now))
+                .set(KnowledgeDocumentEntity::getStatus, PENDING)
+                .set(KnowledgeDocumentEntity::getAttemptCount, claim.attemptCount()-1)
+                .set(KnowledgeDocumentEntity::getClaimId, null)
+                .set(KnowledgeDocumentEntity::getLeaseUntil, null)
+                .set(KnowledgeDocumentEntity::getIndexStage, null)
+                .set(KnowledgeDocumentEntity::getIndexProgressAt, utc(now))
+                .set(KnowledgeDocumentEntity::getIndexProcessedChunks, 0)
+                .set(KnowledgeDocumentEntity::getIndexTotalChunks, null)
+                .set(KnowledgeDocumentEntity::getNextAttemptAt, utc(now.plusSeconds(5))));
+    }
+
     private void failExhaustedClaims(OffsetDateTime now, int maxAttempts) {
         documentMapper.update(Wrappers.<KnowledgeDocumentEntity>lambdaUpdate()
                 .ge(KnowledgeDocumentEntity::getAttemptCount, maxAttempts)
+                .apply("NOT paused AND review_state IN ('APPROVED','PUBLISHED')")
                 .and(exhausted -> exhausted.eq(KnowledgeDocumentEntity::getStatus, PENDING)
                         .or(expired -> expired.eq(KnowledgeDocumentEntity::getStatus, PROCESSING)
                                 .le(KnowledgeDocumentEntity::getLeaseUntil, now)))
@@ -295,6 +322,20 @@ public class KnowledgeDocumentIndexRepository {
                 .eq(KnowledgeDocumentEntity::getClaimId, claim.claimId())
                 .eq(KnowledgeDocumentEntity::getEmbeddingInputVersion, claim.embeddingInputVersion())
                 .gt(KnowledgeDocumentEntity::getLeaseUntil, now);
+    }
+
+    /** 返回受保护文档的人工切片，普通文档返回空列表以便按原文件切分。 */
+    public List<KnowledgeDocumentChunker.TextChunk> curated(UUID documentId) {
+        var document = documentMapper.selectById(documentId);
+        if (document == null || !Boolean.TRUE.equals(document.getCurated())) return List.of();
+        return chunkMapper.selectList(Wrappers.<KnowledgeDocumentChunkEntity>lambdaQuery()
+                .select(KnowledgeDocumentChunkEntity::getContent, KnowledgeDocumentChunkEntity::getHeadingPath,
+                        KnowledgeDocumentChunkEntity::getPageNumber, KnowledgeDocumentChunkEntity::getSheetName,
+                        KnowledgeDocumentChunkEntity::getCellRange)
+                .eq(KnowledgeDocumentChunkEntity::getDocumentId, documentId)
+                .orderByAsc(KnowledgeDocumentChunkEntity::getChunkIndex)).stream()
+                .map(row -> new KnowledgeDocumentChunker.TextChunk(row.getContent(), row.getHeadingPath(),
+                        row.getPageNumber(), row.getSheetName(), row.getCellRange())).toList();
     }
 
     private static void validateChunks(List<Chunk> chunks, int dimensions) {
