@@ -1,0 +1,181 @@
+AGENTS.md
+  s_ab917b35a97050::t_37f97213e6c15d 1-91
+framework/framework-common/src/main/java/com/serliunx/langchain/framework/common/openapi/ChineseSwaggerUiConfiguration.java
+  s_ab917b35a97050::t_793d57514d1d90 1-51
+framework/framework-common/src/main/resources/static/swagger-ui-zh-cn.js
+  s_ab917b35a97050::t_9b4aeb0e66f440 1-96
+framework/framework-s3/pom.xml
+  s_ab917b35a97050::t_e5e48afae35ee8 1-40
+framework/framework-s3/src/main/java/com/serliunx/langchain/framework/s3/S3FrameworkAutoConfiguration.java
+  s_ab917b35a97050::t_24e813479d589d 1-52
+framework/framework-s3/src/main/java/com/serliunx/langchain/framework/s3/S3Properties.java
+  s_ab917b35a97050::t_4cf766647f7105 1-56
+framework/pom.xml
+  s_ab917b35a97050::t_6a9646a07cd62e 1-23
+frontend-kb/README.md
+  s_ab917b35a97050::t_717fa141d3bb8f 1-20
+frontend-kb/package-lock.json
+  s_ab917b35a97050::t_79a9dee4c79d83 1-1869
+frontend-kb/src/App.tsx
+  s_ab917b35a97050::t_ed7a7e0ffb9711 1-703
+frontend-kb/src/components/ApiDocumentation.css
+  s_ab917b35a97050::t_1115cbd448bcef 1-429
+frontend-kb/src/components/Appearance.tsx
+  s_ab917b35a97050::t_cf4518a3b814e9 1-301
+frontend-kb/src/components/Dialogs.tsx
+  s_ab917b35a97050::t_4a081ccd8b649d 1-346
+frontend-kb/src/components/DocumentsPanel.tsx
+  s_ab917b35a97050::t_42d9797ad1d223 1-707
+frontend-kb/src/components/SearchPlayground.tsx
+  s_ab917b35a97050::t_70fcd4a9921dc5 1-321
+frontend-kb/src/components/documentSource.ts
+  s_ab917b35a97050::t_1ae7d6251a1a1f 1-7
+frontend-kb/src/main.tsx
+  s_ab917b35a97050::t_18e4595f71f492 1-11
+frontend-kb/src/styles.css
+  s_ab917b35a97050::t_01abb36f425b06 1-256
+frontend-kb/src/theme.css
+  s_ab917b35a97050::t_de7752a3a52d5f 1-201
+frontend-kb/src/useAccountAppearance.ts
+  s_ab917b35a97050::t_5bd0b4fb85b1d4 1-116
+frontend-kb/vite.config.ts
+  s_ab917b35a97050::t_a5e2d799a84ae1 1-14
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/KnowledgeBaseApplication.java
+  s_ab917b35a97050::t_cde030c28f5a2e 1-22
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/config/ApplicationAuthenticationFilter.java
+  s_ab917b35a97050::t_001f0de4bb10ea 1-105
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/config/KnowledgeOpenApiConfiguration.java
+  s_ab917b35a97050::t_af2d7384eba2c4 1-104
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/AccountAppearanceController.java
+  s_ab917b35a97050::t_2d56a082968446 1-73
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/ApplicationController.java
+  s_ab917b35a97050::t_8991190235a27e 1-160
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/KnowledgeDocumentChunkController.java
+  s_ab917b35a97050::t_1a060cc9801b62 1-82
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/KnowledgeFileController.java
+  s_ab917b35a97050::t_18b8e6c72df27c 1-193
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/controller/KnowledgeOpenApiController.java
+  s_ab917b35a97050::t_f98c2f71bb8404 1-340
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/AccountAppearanceRequest.java
+  s_ab917b35a97050::t_11a15f11277e42 1-29
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/AccountAppearanceResponse.java
+  s_ab917b35a97050::t_fc716d59e8ba4a 1-34
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/ApplicationCreateRequest.java
+  s_ab917b35a97050::t_46ca430e3c3b23 1-19
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/ApplicationCredentialsResponse.java
+  s_ab917b35a97050::t_e3ff81cab227a8 1-25
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/ApplicationKeyRotationRequest.java
+  s_ab917b35a97050::t_9dc1cc70255228 1-16
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/ApplicationPrincipal.java
+  s_ab917b35a97050::t_56467a9f2efd0b 1-14
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/ApplicationResponse.java
+  s_ab917b35a97050::t_da3c53b5771831 1-22
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/ApplicationUpdateRequest.java
+  s_ab917b35a97050::t_db3a8d6a095ea2 1-20
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeBaseCreateRequest.java
+  s_ab917b35a97050::t_59f0eb19aa78ba 1-50
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeBaseSummaryResponse.java
+  s_ab917b35a97050::t_1bb2d54ba40caf 1-36
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeDocumentChunkResponse.java
+  s_ab917b35a97050::t_e157e1eb3a6947 1-38
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeDocumentIndexProgress.java
+  s_ab917b35a97050::t_eb617ad4ba49b7 1-25
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeDocumentLinkRequest.java
+  s_ab917b35a97050::t_980836da70956f 1-44
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeDocumentReindexRequest.java
+  s_ab917b35a97050::t_0b376fcf6bd555 1-40
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeDocumentResponse.java
+  s_ab917b35a97050::t_d0d61d66986874 1-53
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeFileReference.java
+  s_ab917b35a97050::t_6c93b0a83fe033 1-19
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeFileRenameRequest.java
+  s_ab917b35a97050::t_7b44456d1a3127 1-17
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/KnowledgeFileResponse.java
+  s_ab917b35a97050::t_d9217d21c17892 1-25
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/PublicKnowledgeBaseCreateRequest.java
+  s_ab917b35a97050::t_cf75b14c49d838 1-52
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/PublicKnowledgeBaseResponse.java
+  s_ab917b35a97050::t_927167e257b85e 1-17
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/dto/PublicKnowledgeBaseUpdateRequest.java
+  s_ab917b35a97050::t_0c66abe305c687 1-40
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/AccountEntity.java
+  s_f823aea5f80980::t_0d476ddcbb5d88 1-45
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/ApplicationEntity.java
+  s_ab917b35a97050::t_a6a3f9c9f38bf3 1-35
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/ApplicationGrantEntity.java
+  s_ab917b35a97050::t_69eb6716a5300e 1-27
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/entity/KnowledgeFileEntity.java
+  s_ab917b35a97050::t_36b70f1b02904e 1-34
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeEmbeddingClient.java
+  s_ab917b35a97050::t_737107f89f1f14 1-180
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeIndexStage.java
+  s_ab917b35a97050::t_26eda8554d123b 1-17
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeOfficeArchive.java
+  s_ab917b35a97050::t_9b1259d1331bea 1-41
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgePdfReader.java
+  s_ab917b35a97050::t_75b50b57b8fe32 1-81
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeSpreadsheetReader.java
+  s_ab917b35a97050::t_efb307ff1e7782 1-239
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/index/KnowledgeWordDocumentReader.java
+  s_ab917b35a97050::t_80af03623f200c 1-149
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/ApplicationGrantMapper.java
+  s_ab917b35a97050::t_b6156235855a9a 1-15
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/ApplicationMapper.java
+  s_ab917b35a97050::t_38b671ca97ec19 1-106
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/mapper/KnowledgeFileMapper.java
+  s_ab917b35a97050::t_8a6407cffe1224 1-82
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/AccountAppearanceService.java
+  s_ab917b35a97050::t_71efabbdb4a387 1-35
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/ApplicationApiCode.java
+  s_ab917b35a97050::t_35d65eb56af778 1-32
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/ApplicationService.java
+  s_ab917b35a97050::t_57411c7cc0510d 1-109
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeDocumentChunkService.java
+  s_ab917b35a97050::t_e5df0e27eef93c 1-30
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeDocumentMembershipService.java
+  s_ab917b35a97050::t_6cae6010e1cce0 1-55
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeFileApiCode.java
+  s_ab917b35a97050::t_f9f2290f6210a1 1-31
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeFileService.java
+  s_ab917b35a97050::t_dd98eb1327d6ab 1-83
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/KnowledgeOpenApiService.java
+  s_ab917b35a97050::t_b73d296bc7f325 1-135
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/AccountAppearanceServiceImpl.java
+  s_ab917b35a97050::t_bd6cb6750d0a15 1-104
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/ApplicationServiceImpl.java
+  s_ab917b35a97050::t_fcbad081ed4f93 1-385
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeDocumentChunkServiceImpl.java
+  s_ab917b35a97050::t_3f75f2a33a60a0 1-78
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeDocumentMembershipServiceImpl.java
+  s_ab917b35a97050::t_d4f136a6f7c832 1-171
+knowledge-base/src/main/java/com/serliunx/langchain/knowledge/service/impl/KnowledgeFileServiceImpl.java
+  s_ab917b35a97050::t_77e915073bf9bc 1-270
+knowledge-base/src/main/resources/db/migration/V10__add_account_appearance.sql
+  s_f823aea5f80980::t_157ad112a49d40 1-16
+knowledge-base/src/test/java/com/serliunx/langchain/knowledge/controller/AuthHttpTest.java
+  s_ab917b35a97050::t_1237ba2eb4ce35 1-2243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.14",
+  "base_commit_sha": "3693228cc94644b1f0ca8e0e911a9b3b36746c99",
+  "prompts": {},
+  "sessions": {
+    "s_ab917b35a97050": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2a725-9481-7343-b236-10d9f1d7fce5",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    },
+    "s_f823aea5f80980": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a0a3eb-927a-7cc3-ae93-ef3e16cc6e45",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "SerLiunx-ctrl <17689543@qq.com>"
+    }
+  }
+}
